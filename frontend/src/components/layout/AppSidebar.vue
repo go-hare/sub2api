@@ -1,8 +1,80 @@
 <template>
+  <!-- Horizontal Top Navigation Strip (Desktop only when topNavMode=true) -->
+  <nav
+    v-if="topNavMode"
+    class="app-topnav-bar sticky top-16 z-20 hidden border-b border-gray-200/70 bg-white/85 backdrop-blur-xl lg:block dark:border-dark-700/70 dark:bg-dark-900/85"
+    aria-label="Primary navigation"
+  >
+    <div class="app-main-inner flex items-center justify-between gap-3 px-4 py-2 md:px-6 lg:px-8">
+      <div class="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5 scrollbar-hide">
+        <template v-for="item in topNavFlatItems" :key="item.path">
+          <div v-if="item.children?.length" class="relative shrink-0">
+            <button
+              type="button"
+              class="app-topnav-item"
+              :class="{ 'app-topnav-item-active': isGroupActive(item) || openTopDropdown === item.path }"
+              @click.stop="toggleTopDropdown(item.path)"
+            >
+              <component :is="item.icon" class="h-4 w-4 shrink-0" />
+              <span>{{ item.label }}</span>
+              <ChevronDownIcon
+                class="h-3.5 w-3.5 shrink-0 transition-transform"
+                :class="openTopDropdown === item.path ? 'rotate-180' : ''"
+              />
+            </button>
+          </div>
+          <router-link
+            v-else
+            :to="item.path"
+            class="app-topnav-item shrink-0"
+            :class="{ 'app-topnav-item-active': isActive(item.path) }"
+            @click="handleMenuItemClick(item.path); openTopDropdown = null"
+          >
+            <span v-if="item.iconSvg" class="h-4 w-4 shrink-0 sidebar-svg-icon" v-html="sanitizeSvg(item.iconSvg)"></span>
+            <component v-else :is="item.icon" class="h-4 w-4 shrink-0" />
+            <span>{{ item.label }}</span>
+          </router-link>
+        </template>
+      </div>
+
+      <!-- Right: Quick Theme Toggle -->
+      <button
+        type="button"
+        class="app-topnav-item shrink-0"
+        :title="isDark ? t('nav.lightMode') : t('nav.darkMode')"
+        @click="toggleTheme"
+      >
+        <SunIcon v-if="isDark" class="h-4 w-4 text-amber-500" />
+        <MoonIcon v-else class="h-4 w-4" />
+      </button>
+    </div>
+
+    <!-- Expanded Child Sub-bar when a dropdown group (e.g. Channels) is clicked -->
+    <div
+      v-if="activeTopDropdownGroup"
+      class="border-t border-black/[0.06] bg-white/70 px-4 py-1.5 dark:border-white/10 dark:bg-dark-900/70 md:px-6 lg:px-8"
+    >
+      <div class="app-main-inner flex flex-wrap items-center gap-1.5">
+        <router-link
+          v-for="child in activeTopDropdownGroup.children"
+          :key="child.path"
+          :to="child.path"
+          class="app-topnav-subitem"
+          :class="{ 'app-topnav-item-active': route.path === child.path }"
+          @click="handleMenuItemClick(child.path); openTopDropdown = null"
+        >
+          <component :is="child.icon" class="h-3.5 w-3.5 shrink-0" />
+          <span>{{ child.label }}</span>
+        </router-link>
+      </div>
+    </div>
+  </nav>
+
   <aside
     class="sidebar"
     :class="[
       sidebarCollapsed ? 'w-[72px]' : 'w-64',
+      topNavMode ? 'lg:hidden' : '',
       { '-translate-x-full lg:translate-x-0': !mobileOpen }
     ]"
   >
@@ -235,6 +307,10 @@ function applyFeatureFlags(items: NavItem[]): NavItem[] {
   }
   return out
 }
+
+defineProps<{
+  topNavMode?: boolean
+}>()
 
 const { t } = useI18n()
 
@@ -949,6 +1025,29 @@ function handleGroupClick(item: NavItem) {
     router.push(item.path)
   }
   groupExpandOverrides.value.set(item.path, true)
+}
+
+const openTopDropdown = ref<string | null>(null)
+
+const topNavFlatItems = computed<NavItem[]>(() => {
+  if (isAdmin.value) {
+    return authStore.isSimpleMode
+      ? adminNavItems.value
+      : [...adminNavItems.value, ...personalNavItems.value]
+  }
+  if (!appStore.backendModeEnabled) {
+    return userNavItems.value
+  }
+  return []
+})
+
+const activeTopDropdownGroup = computed<NavItem | null>(() => {
+  if (!openTopDropdown.value) return null
+  return topNavFlatItems.value.find((item) => item.path === openTopDropdown.value && item.children?.length) || null
+})
+
+function toggleTopDropdown(path: string) {
+  openTopDropdown.value = openTopDropdown.value === path ? null : path
 }
 
 // Initialize theme

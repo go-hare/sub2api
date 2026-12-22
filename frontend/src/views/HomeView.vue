@@ -12,11 +12,11 @@
     <div v-else v-html="homeContent"></div>
   </div>
 
-  <!-- Compact Home Page -->
+  <!-- Compact / Minimal Home Page -->
   <div
-    v-else-if="compactHomeEnabled"
+    v-else-if="compactHomeEnabled || homeLayout === 'minimal'"
     data-testid="compact-home"
-    class="flex min-h-screen flex-col bg-gray-50 text-gray-900 dark:bg-dark-950 dark:text-white"
+    class="ui-auth-bg flex min-h-screen flex-col bg-gray-50 text-gray-900 dark:bg-dark-950 dark:text-white"
   >
     <header class="border-b border-gray-200 px-4 py-4 sm:px-6 dark:border-dark-800">
       <nav class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 sm:gap-4">
@@ -89,6 +89,23 @@
       &copy; {{ currentYear }} {{ siteName }}
     </footer>
   </div>
+
+  <!-- Chatbot Hero Home Page -->
+  <HomeChatbotHero
+    v-else-if="homeLayout === 'chatbot-hero'"
+    :site-name="siteName"
+    :site-logo="siteLogo"
+    :site-subtitle="siteSubtitle"
+    :doc-url="docUrl"
+    :github-url="githubUrl"
+    :is-dark="isDark"
+    :is-authenticated="isAuthenticated"
+    :dashboard-path="dashboardPath"
+    :user-initial="userInitial"
+    :show-model-plaza-entry="showModelPlazaEntry"
+    :current-year="currentYear"
+    @toggle-theme="toggleTheme"
+  />
 
   <!-- Default Home Page -->
   <div
@@ -499,8 +516,10 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore, useAppStore } from '@/stores'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import Icon from '@/components/icons/Icon.vue'
+import HomeChatbotHero from '@/components/home/HomeChatbotHero.vue'
 import { sanitizeUrl } from '@/utils/url'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
+import { activeUIThemePreset } from '@/utils/uiTheme'
 
 const { t } = useI18n()
 
@@ -515,6 +534,7 @@ const docUrl = computed(() => sanitizeUrl(appStore.cachedPublicSettings?.doc_url
 const homeContent = computed(() => appStore.cachedPublicSettings?.home_content || '')
 const hasHomeContent = computed(() => homeContent.value.trim().length > 0)
 const compactHomeEnabled = computed(() => appStore.cachedPublicSettings?.compact_home_enabled === true)
+const homeLayout = computed(() => activeUIThemePreset.value.home_layout)
 const modelPlazaEnabled = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza))
 
 // Check if homeContent is a URL (for iframe display)

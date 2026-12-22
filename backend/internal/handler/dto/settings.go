@@ -635,7 +635,7 @@ func ParseCustomEndpoints(raw string) []CustomEndpoint {
 	return items
 }
 
-// UIThemePreset defines one UI visual style template (built-in override or custom saved preset).
+// UIThemePreset defines one UI visual style & layout template (built-in override or custom saved preset).
 type UIThemePreset struct {
 	ID                 string `json:"id"`
 	Name               string `json:"name"`
@@ -646,6 +646,10 @@ type UIThemePreset struct {
 	SurfaceGradient    bool   `json:"surface_gradient"`
 	GlassBlur          bool   `json:"glass_blur"`
 	DefaultColorMode   string `json:"default_color_mode"` // system | light | dark
+	HomeLayout         string `json:"home_layout"`        // classic | chatbot-hero | minimal
+	ShellLayout        string `json:"shell_layout"`       // sidebar | floating | topnav
+	AuthLayout         string `json:"auth_layout"`        // centered | split
+	ContentWidth       string `json:"content_width"`      // fluid | contained
 }
 
 // UIThemeConfig stores the active UI style template and admin-saved custom templates.
@@ -720,6 +724,42 @@ func sanitizeUIThemePreset(in UIThemePreset, fallbackID, fallbackName string) UI
 	case "system", "light", "dark":
 	default:
 		out.DefaultColorMode = "system"
+	}
+	switch out.HomeLayout {
+	case "classic", "chatbot-hero", "minimal":
+	default:
+		if out.BaseStyle == "default" {
+			out.HomeLayout = "classic"
+		} else {
+			out.HomeLayout = "chatbot-hero"
+		}
+	}
+	switch out.ShellLayout {
+	case "sidebar", "floating", "topnav":
+	default:
+		if out.BaseStyle == "default" {
+			out.ShellLayout = "sidebar"
+		} else {
+			out.ShellLayout = "floating"
+		}
+	}
+	switch out.AuthLayout {
+	case "centered", "split":
+	default:
+		if out.BaseStyle == "silk-pastel" {
+			out.AuthLayout = "split"
+		} else {
+			out.AuthLayout = "centered"
+		}
+	}
+	switch out.ContentWidth {
+	case "fluid", "contained":
+	default:
+		if out.BaseStyle == "default" {
+			out.ContentWidth = "fluid"
+		} else {
+			out.ContentWidth = "contained"
+		}
 	}
 	return out
 }

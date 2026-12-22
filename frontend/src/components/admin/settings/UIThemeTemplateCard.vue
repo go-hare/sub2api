@@ -80,15 +80,40 @@
             @keydown.enter.prevent="selectTemplate(item.preset)"
             @keydown.space.prevent="selectTemplate(item.preset)"
           >
-            <!-- Mini Live Swatch Preview -->
+            <!-- Mini Live Swatch Preview (reflects shell_layout: sidebar | floating | topnav) -->
             <div
               class="relative mb-3 flex h-24 overflow-hidden border border-black/5 dark:border-white/10"
+              :class="item.preset.shell_layout === 'topnav' ? 'flex-col' : item.preset.shell_layout === 'floating' ? 'gap-1.5 p-1.5' : ''"
               :style="previewShellStyle(item.preset)"
             >
-              <!-- Mini Sidebar Rail -->
+              <!-- TopNav mini bar -->
               <div
-                class="flex w-1/4 flex-col gap-1.5 border-r border-black/5 p-2 dark:border-white/10"
+                v-if="item.preset.shell_layout === 'topnav'"
+                class="flex h-6 shrink-0 items-center justify-between border-b border-black/5 px-2 dark:border-white/10"
                 :style="previewRailStyle(item.preset)"
+              >
+                <div class="flex items-center gap-1.5">
+                  <div
+                    class="h-2 w-5 rounded-full"
+                    :style="{ backgroundColor: item.preset.accent_color }"
+                  ></div>
+                  <div class="h-1.5 w-6 rounded-full opacity-25" :style="previewInkStyle(item.preset)"></div>
+                  <div class="h-1.5 w-6 rounded-full opacity-15" :style="previewInkStyle(item.preset)"></div>
+                </div>
+                <div
+                  class="h-3.5 px-1.5 text-[8px] font-semibold leading-[14px]"
+                  :style="previewPrimaryBtnStyle(item.preset)"
+                >
+                  CTA
+                </div>
+              </div>
+
+              <!-- Sidebar mini rail (classic or floating) -->
+              <div
+                v-else
+                class="flex w-1/4 flex-col gap-1.5 p-2"
+                :class="item.preset.shell_layout === 'sidebar' ? 'border-r border-black/5 dark:border-white/10' : ''"
+                :style="item.preset.shell_layout === 'floating' ? {} : previewRailStyle(item.preset)"
               >
                 <div
                   class="h-2 w-8 rounded-full"
@@ -105,8 +130,12 @@
               </div>
 
               <!-- Mini Main Content -->
-              <div class="flex flex-1 flex-col justify-between p-2">
-                <div class="flex items-center justify-between">
+              <div
+                class="flex flex-1 flex-col justify-between p-2"
+                :class="item.preset.shell_layout === 'floating' ? 'border border-black/5 dark:border-white/10' : ''"
+                :style="item.preset.shell_layout === 'floating' ? previewCardStyle(item.preset) : {}"
+              >
+                <div v-if="item.preset.shell_layout !== 'topnav'" class="flex items-center justify-between">
                   <div
                     class="h-2 w-14 rounded-full opacity-25"
                     :style="previewInkStyle(item.preset)"
@@ -118,7 +147,10 @@
                     CTA
                   </div>
                 </div>
-                <div class="grid grid-cols-2 gap-1.5">
+                <div
+                  class="grid grid-cols-2 gap-1.5"
+                  :class="item.preset.content_width === 'contained' && item.preset.shell_layout === 'topnav' ? 'mx-auto w-5/6' : ''"
+                >
                   <div
                     class="h-9 border border-black/5 p-1.5 dark:border-white/10"
                     :style="previewCardStyle(item.preset)"
@@ -403,6 +435,106 @@
             </div>
           </div>
         </div>
+
+        <!-- Layout Template Controls -->
+        <div class="mt-5 border-t border-gray-200/80 pt-5 dark:border-dark-700">
+          <h4 class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+            {{ t("admin.settings.uiTheme.layoutSectionTitle") }}
+          </h4>
+          <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <!-- Console Shell Layout -->
+            <div>
+              <label class="mb-2 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                {{ t("admin.settings.uiTheme.shellLayout") }}
+              </label>
+              <div class="grid grid-cols-3 gap-2">
+                <button
+                  v-for="opt in shellLayoutOptions"
+                  :key="opt.value"
+                  type="button"
+                  class="rounded-lg border px-2.5 py-2 text-xs font-medium transition-all"
+                  :class="
+                    activeStyle.shell_layout === opt.value
+                      ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-400 dark:bg-primary-900/30 dark:text-primary-300'
+                      : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-dark-600 dark:bg-dark-800 dark:text-gray-300'
+                  "
+                  @click="updateStyleField('shell_layout', opt.value)"
+                >
+                  {{ opt.label }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Home Page Layout -->
+            <div>
+              <label class="mb-2 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                {{ t("admin.settings.uiTheme.homeLayout") }}
+              </label>
+              <div class="grid grid-cols-3 gap-2">
+                <button
+                  v-for="opt in homeLayoutOptions"
+                  :key="opt.value"
+                  type="button"
+                  class="rounded-lg border px-2.5 py-2 text-xs font-medium transition-all"
+                  :class="
+                    activeStyle.home_layout === opt.value
+                      ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-400 dark:bg-primary-900/30 dark:text-primary-300'
+                      : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-dark-600 dark:bg-dark-800 dark:text-gray-300'
+                  "
+                  @click="updateStyleField('home_layout', opt.value)"
+                >
+                  {{ opt.label }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Auth Page Layout -->
+            <div>
+              <label class="mb-2 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                {{ t("admin.settings.uiTheme.authLayout") }}
+              </label>
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  v-for="opt in authLayoutOptions"
+                  :key="opt.value"
+                  type="button"
+                  class="rounded-lg border px-3 py-2 text-xs font-medium transition-all"
+                  :class="
+                    activeStyle.auth_layout === opt.value
+                      ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-400 dark:bg-primary-900/30 dark:text-primary-300'
+                      : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-dark-600 dark:bg-dark-800 dark:text-gray-300'
+                  "
+                  @click="updateStyleField('auth_layout', opt.value)"
+                >
+                  {{ opt.label }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Content Width -->
+            <div>
+              <label class="mb-2 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                {{ t("admin.settings.uiTheme.contentWidth") }}
+              </label>
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  v-for="opt in contentWidthOptions"
+                  :key="opt.value"
+                  type="button"
+                  class="rounded-lg border px-3 py-2 text-xs font-medium transition-all"
+                  :class="
+                    activeStyle.content_width === opt.value
+                      ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-400 dark:bg-primary-900/30 dark:text-primary-300'
+                      : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-dark-600 dark:bg-dark-800 dark:text-gray-300'
+                  "
+                  @click="updateStyleField('content_width', opt.value)"
+                >
+                  {{ opt.label }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Save as Custom Template -->
@@ -458,12 +590,16 @@ import {
   isValidHexColor,
   normalizeUIThemeConfig,
   normalizeUIThemePreset,
+  type UIThemeAuthLayout,
   type UIThemeBaseStyle,
   type UIThemeButtonStyle,
   type UIThemeColorMode,
   type UIThemeConfig,
+  type UIThemeContentWidth,
+  type UIThemeHomeLayout,
   type UIThemePreset,
   type UIThemeRadiusScale,
+  type UIThemeShellLayout,
 } from "@/utils/uiTheme";
 
 const props = defineProps<{
@@ -504,6 +640,10 @@ const builtinMeta: Record<string, { titleKey: string; descKey: string }> = {
   "silk-pure": {
     titleKey: "admin.settings.uiTheme.presetSilkPureName",
     descKey: "admin.settings.uiTheme.presetSilkPureDesc",
+  },
+  "topbar-clean": {
+    titleKey: "admin.settings.uiTheme.presetTopbarCleanName",
+    descKey: "admin.settings.uiTheme.presetTopbarCleanDesc",
   },
 };
 
@@ -561,6 +701,36 @@ const colorModeOptions = computed<
   { value: "system", label: t("admin.settings.uiTheme.modeSystem") },
   { value: "light", label: t("admin.settings.uiTheme.modeLight") },
   { value: "dark", label: t("admin.settings.uiTheme.modeDark") },
+]);
+
+const shellLayoutOptions = computed<
+  Array<{ value: UIThemeShellLayout; label: string }>
+>(() => [
+  { value: "sidebar", label: t("admin.settings.uiTheme.shellSidebar") },
+  { value: "floating", label: t("admin.settings.uiTheme.shellFloating") },
+  { value: "topnav", label: t("admin.settings.uiTheme.shellTopnav") },
+]);
+
+const homeLayoutOptions = computed<
+  Array<{ value: UIThemeHomeLayout; label: string }>
+>(() => [
+  { value: "classic", label: t("admin.settings.uiTheme.homeClassic") },
+  { value: "chatbot-hero", label: t("admin.settings.uiTheme.homeChatbotHero") },
+  { value: "minimal", label: t("admin.settings.uiTheme.homeMinimal") },
+]);
+
+const authLayoutOptions = computed<
+  Array<{ value: UIThemeAuthLayout; label: string }>
+>(() => [
+  { value: "centered", label: t("admin.settings.uiTheme.authCentered") },
+  { value: "split", label: t("admin.settings.uiTheme.authSplit") },
+]);
+
+const contentWidthOptions = computed<
+  Array<{ value: UIThemeContentWidth; label: string }>
+>(() => [
+  { value: "fluid", label: t("admin.settings.uiTheme.widthFluid") },
+  { value: "contained", label: t("admin.settings.uiTheme.widthContained") },
 ]);
 
 function emitAndPreview(next: UIThemeConfig) {

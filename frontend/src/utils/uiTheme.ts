@@ -1,7 +1,13 @@
+import { ref } from 'vue'
+
 export type UIThemeBaseStyle = 'default' | 'silk-pastel' | 'silk-pure'
 export type UIThemeButtonStyle = 'inverse' | 'accent'
 export type UIThemeRadiusScale = 'compact' | 'standard' | 'silk'
 export type UIThemeColorMode = 'system' | 'light' | 'dark'
+export type UIThemeHomeLayout = 'classic' | 'chatbot-hero' | 'minimal'
+export type UIThemeShellLayout = 'sidebar' | 'floating' | 'topnav'
+export type UIThemeAuthLayout = 'centered' | 'split'
+export type UIThemeContentWidth = 'fluid' | 'contained'
 
 export interface UIThemePreset {
   id: string
@@ -13,6 +19,10 @@ export interface UIThemePreset {
   surface_gradient: boolean
   glass_blur: boolean
   default_color_mode: UIThemeColorMode
+  home_layout: UIThemeHomeLayout
+  shell_layout: UIThemeShellLayout
+  auth_layout: UIThemeAuthLayout
+  content_width: UIThemeContentWidth
 }
 
 export interface UIThemeConfig {
@@ -33,7 +43,11 @@ export const BUILTIN_UI_THEME_PRESETS: UIThemePreset[] = [
     radius_scale: 'standard',
     surface_gradient: false,
     glass_blur: true,
-    default_color_mode: 'system'
+    default_color_mode: 'system',
+    home_layout: 'classic',
+    shell_layout: 'sidebar',
+    auth_layout: 'centered',
+    content_width: 'fluid'
   },
   {
     id: 'silk-pastel',
@@ -44,7 +58,11 @@ export const BUILTIN_UI_THEME_PRESETS: UIThemePreset[] = [
     radius_scale: 'silk',
     surface_gradient: true,
     glass_blur: true,
-    default_color_mode: 'light'
+    default_color_mode: 'light',
+    home_layout: 'chatbot-hero',
+    shell_layout: 'floating',
+    auth_layout: 'split',
+    content_width: 'contained'
   },
   {
     id: 'silk-pure',
@@ -55,9 +73,31 @@ export const BUILTIN_UI_THEME_PRESETS: UIThemePreset[] = [
     radius_scale: 'silk',
     surface_gradient: false,
     glass_blur: true,
-    default_color_mode: 'light'
+    default_color_mode: 'light',
+    home_layout: 'chatbot-hero',
+    shell_layout: 'floating',
+    auth_layout: 'centered',
+    content_width: 'contained'
+  },
+  {
+    id: 'topbar-clean',
+    name: '顶栏宽屏工作台',
+    base_style: 'silk-pure',
+    accent_color: '#2563eb',
+    primary_button_style: 'inverse',
+    radius_scale: 'silk',
+    surface_gradient: false,
+    glass_blur: true,
+    default_color_mode: 'light',
+    home_layout: 'minimal',
+    shell_layout: 'topnav',
+    auth_layout: 'centered',
+    content_width: 'contained'
   }
 ]
+
+/** Reactive currently-applied UI preset (updates live during Settings preview and on server config load). */
+export const activeUIThemePreset = ref<UIThemePreset>({ ...BUILTIN_UI_THEME_PRESETS[0] })
 
 export const QUICK_ACCENT_COLORS = [
   { hex: '#5b47c9', label: 'Violet' },
@@ -108,6 +148,30 @@ export function normalizeUIThemePreset(
       ? input.default_color_mode
       : fallback.default_color_mode
 
+  const defaultHomeLayout: UIThemeHomeLayout = baseStyle === 'default' ? 'classic' : 'chatbot-hero'
+  const homeLayout: UIThemeHomeLayout =
+    input?.home_layout === 'classic' || input?.home_layout === 'chatbot-hero' || input?.home_layout === 'minimal'
+      ? input.home_layout
+      : fallback.home_layout || defaultHomeLayout
+
+  const defaultShellLayout: UIThemeShellLayout = baseStyle === 'default' ? 'sidebar' : 'floating'
+  const shellLayout: UIThemeShellLayout =
+    input?.shell_layout === 'sidebar' || input?.shell_layout === 'floating' || input?.shell_layout === 'topnav'
+      ? input.shell_layout
+      : fallback.shell_layout || defaultShellLayout
+
+  const defaultAuthLayout: UIThemeAuthLayout = baseStyle === 'silk-pastel' ? 'split' : 'centered'
+  const authLayout: UIThemeAuthLayout =
+    input?.auth_layout === 'centered' || input?.auth_layout === 'split'
+      ? input.auth_layout
+      : fallback.auth_layout || defaultAuthLayout
+
+  const defaultContentWidth: UIThemeContentWidth = baseStyle === 'default' ? 'fluid' : 'contained'
+  const contentWidth: UIThemeContentWidth =
+    input?.content_width === 'fluid' || input?.content_width === 'contained'
+      ? input.content_width
+      : fallback.content_width || defaultContentWidth
+
   return {
     id: (input?.id || fallback.id).trim().slice(0, 64) || fallback.id,
     name: (input?.name || fallback.name).trim().slice(0, 60) || fallback.name,
@@ -117,7 +181,11 @@ export function normalizeUIThemePreset(
     radius_scale: radiusScale,
     surface_gradient: typeof input?.surface_gradient === 'boolean' ? input.surface_gradient : fallback.surface_gradient,
     glass_blur: typeof input?.glass_blur === 'boolean' ? input.glass_blur : fallback.glass_blur,
-    default_color_mode: colorMode
+    default_color_mode: colorMode,
+    home_layout: homeLayout,
+    shell_layout: shellLayout,
+    auth_layout: authLayout,
+    content_width: contentWidth
   }
 }
 
@@ -194,16 +262,23 @@ export function buildPrimaryColorScale(hex: string): Record<string, string> {
   return out
 }
 
-export function applyUIThemePreset(preset: UIThemePreset, options?: { respectSavedColorMode?: boolean; persistCache?: boolean; fullConfig?: UIThemeConfig | null }): void {
+export function applyUIThemePreset(
+  preset: UIThemePreset,
+  options?: { respectSavedColorMode?: boolean; persistCache?: boolean; fullConfig?: UIThemeConfig | null }
+): void {
+  const clean = normalizeUIThemePreset(preset)
+  activeUIThemePreset.value = clean
+
   if (typeof document === 'undefined') return
   const root = document.documentElement
-  const clean = normalizeUIThemePreset(preset)
 
   root.dataset.uiStyle = clean.base_style
   root.dataset.uiBtn = clean.primary_button_style
   root.dataset.uiRadius = clean.radius_scale
   root.dataset.uiGradient = clean.surface_gradient ? 'on' : 'off'
   root.dataset.uiGlass = clean.glass_blur ? 'on' : 'off'
+  root.dataset.uiShell = clean.shell_layout
+  root.dataset.uiWidth = clean.content_width
 
   const scale = buildPrimaryColorScale(clean.accent_color)
   for (const [shade, rgb] of Object.entries(scale)) {
@@ -227,11 +302,13 @@ export function applyUIThemePreset(preset: UIThemePreset, options?: { respectSav
 
   if (options?.persistCache !== false && typeof localStorage !== 'undefined') {
     try {
-      const payload = options?.fullConfig ? normalizeUIThemeConfig(options.fullConfig) : {
-        active_template_id: clean.id,
-        active_style: clean,
-        custom_templates: []
-      }
+      const payload = options?.fullConfig
+        ? normalizeUIThemeConfig(options.fullConfig)
+        : {
+            active_template_id: clean.id,
+            active_style: clean,
+            custom_templates: []
+          }
       localStorage.setItem(UI_THEME_CACHE_KEY, JSON.stringify(payload))
     } catch {
       // ignore storage quota errors
@@ -239,7 +316,10 @@ export function applyUIThemePreset(preset: UIThemePreset, options?: { respectSav
   }
 }
 
-export function applyUIThemeConfig(config?: Partial<UIThemeConfig> | null, options?: { respectSavedColorMode?: boolean; persistCache?: boolean }): void {
+export function applyUIThemeConfig(
+  config?: Partial<UIThemeConfig> | null,
+  options?: { respectSavedColorMode?: boolean; persistCache?: boolean }
+): void {
   const normalized = normalizeUIThemeConfig(config)
   applyUIThemePreset(normalized.active_style, {
     respectSavedColorMode: options?.respectSavedColorMode,

@@ -1,7 +1,7 @@
 <template>
   <header class="glass sticky top-0 z-30 border-b border-gray-200/50 dark:border-dark-700/50">
     <div class="flex h-16 items-center justify-between gap-2 px-2 sm:px-4 md:px-6">
-      <!-- Left: Mobile Menu Toggle + Page Title -->
+      <!-- Left: Mobile Menu Toggle + Optional TopNav Brand + Page Title -->
       <div class="flex shrink-0 items-center gap-2 sm:gap-4">
         <button
           @click="toggleMobileSidebar"
@@ -11,7 +11,20 @@
           <Icon name="menu" size="md" />
         </button>
 
-        <div class="hidden lg:block">
+        <router-link
+          v-if="isTopNav"
+          :to="isAdmin ? '/admin/dashboard' : '/dashboard'"
+          class="hidden items-center gap-2.5 pr-2 lg:flex"
+        >
+          <div class="flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border border-black/[0.06] bg-white shadow-sm dark:border-white/10 dark:bg-dark-800">
+            <img :src="siteLogo || '/logo.svg'" alt="Logo" class="h-full w-full object-contain" />
+          </div>
+          <span class="text-base font-bold tracking-tight text-gray-900 dark:text-white">
+            {{ siteName }}
+          </span>
+        </router-link>
+
+        <div class="hidden lg:block" :class="isTopNav ? 'border-l border-gray-200/80 pl-4 dark:border-dark-700' : ''">
           <h1 class="text-lg font-semibold text-gray-900 dark:text-white">
             {{ pageTitle }}
           </h1>
@@ -265,6 +278,7 @@ import { sanitizeUrl } from '@/utils/url'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import { resolveRouteMetaKeys } from '@/router/title'
 import { resolveSiteBillingMode } from '@/utils/siteBillingMode'
+import { activeUIThemePreset } from '@/utils/uiTheme'
 
 const router = useRouter()
 const route = useRoute()
@@ -275,6 +289,10 @@ const adminSettingsStore = useAdminSettingsStore()
 const onboardingStore = useOnboardingStore()
 
 const user = computed(() => authStore.user)
+const isAdmin = computed(() => authStore.isAdmin)
+const isTopNav = computed(() => activeUIThemePreset.value.shell_layout === 'topnav')
+const siteName = computed(() => appStore.siteName || 'Sub2API')
+const siteLogo = computed(() => sanitizeUrl(appStore.siteLogo || '', { allowRelative: true, allowDataUrl: true }))
 const dropdownOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
 const contactInfo = computed(() => appStore.contactInfo)

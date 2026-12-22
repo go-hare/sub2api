@@ -687,3 +687,127 @@
 :root[data-ui-style='silk-pure'] .ui-auth-grid {
   opacity: 0 !important;
 }
+
+/* ============================================================================
+ * Swappable Shell Layouts: Floating Canvas, Top Navigation & Contained Width
+ * ============================================================================ */
+
+:root[data-ui-width='contained'] .app-main-inner {
+  max-width: 1280px;
+  margin-inline: auto;
+  width: 100%;
+}
+
+/* Floating Shell (Chatbot / Linear dual-layer floating workspace on desktop) */
+@media (min-width: 1024px) {
+  :root[data-ui-shell='floating'] .sidebar {
+    background: transparent !important;
+    border-right-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  :root[data-ui-shell='floating'] .app-shell-main {
+    padding: 12px 12px 12px 0;
+  }
+
+  :root[data-ui-shell='floating'] .app-shell-canvas {
+    min-height: calc(100vh - 24px);
+    border-radius: var(--ui-tpl-radius-panel, 24px);
+    border: 1px solid var(--silk-line, rgba(18, 18, 28, 0.08));
+    background: color-mix(in srgb, var(--silk-surface, #ffffff) 74%, transparent);
+    box-shadow: var(--silk-shadow-card, 0 4px 24px rgba(18, 18, 28, 0.05));
+    overflow: clip;
+  }
+
+  :root.dark[data-ui-shell='floating'] .app-shell-canvas {
+    border-color: var(--silk-line, rgba(255, 255, 255, 0.09));
+    background: color-mix(in srgb, var(--silk-surface, #141418) 82%, transparent);
+  }
+
+  :root[data-ui-shell='floating'] .app-shell-canvas > header.glass {
+    top: 0;
+    border-top-left-radius: var(--ui-tpl-radius-panel, 24px);
+    border-top-right-radius: var(--ui-tpl-radius-panel, 24px);
+  }
+
+  :root[data-ui-shell='floating'] .table-page-layout {
+    height: calc(100vh - 64px - 24px - 4rem) !important;
+  }
+}
+
+/* Top Navigation Bar Styling */
+.app-topnav-bar {
+  background: var(--silk-gradient-header, rgba(255, 255, 255, 0.88)) !important;
+  border-bottom-color: var(--silk-line, rgba(18, 18, 28, 0.08)) !important;
+}
+
+.app-topnav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: var(--ui-tpl-radius-item, 10px);
+  color: var(--silk-ink-secondary, #4b5563);
+  border: 1px solid transparent;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.app-topnav-item:hover {
+  background-color: var(--silk-surface-muted, rgba(0, 0, 0, 0.05));
+  color: var(--silk-ink, #111827);
+}
+
+.dark .app-topnav-item {
+  color: var(--silk-ink-secondary, #cbd5e1);
+}
+
+.dark .app-topnav-item:hover {
+  background-color: var(--silk-surface-muted, rgba(255, 255, 255, 0.08));
+  color: var(--silk-ink, #ffffff);
+}
+
+.app-topnav-item-active {
+  background: color-mix(in srgb, var(--silk-surface, #ffffff) 94%, transparent) !important;
+  color: rgb(var(--color-primary-700)) !important;
+  border-color: var(--silk-line, rgba(18, 18, 28, 0.08)) !important;
+  box-shadow: 0 2px 8px rgba(18, 18, 28, 0.06);
+  font-weight: 600;
+}
+
+.dark .app-topnav-item-active {
+  background: rgb(var(--color-primary-500) / 0.16) !important;
+  color: rgb(var(--color-primary-300)) !important;
+  border-color: rgb(var(--color-primary-400) / 0.25) !important;
+}
+
+.app-topnav-subitem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--ui-tpl-radius-item, 8px);
+  color: var(--silk-ink-secondary, #4b5563);
+  border: 1px solid transparent;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.app-topnav-subitem:hover {
+  background-color: var(--silk-surface-muted, rgba(0, 0, 0, 0.05));
+  color: var(--silk-ink, #111827);
+}
+
+.dark .app-topnav-subitem {
+  color: var(--silk-ink-secondary, #cbd5e1);
+}
+
+@media (min-width: 1024px) {
+  :root[data-ui-shell='topnav'] .table-page-layout {
+    height: calc(100vh - 64px - 52px - 4rem) !important;
+  }
+}
+

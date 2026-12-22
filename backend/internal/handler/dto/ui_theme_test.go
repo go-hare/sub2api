@@ -64,6 +64,18 @@ func TestNormalizeUIThemeConfig(t *testing.T) {
 	if got.ActiveStyle.DefaultColorMode != "system" {
 		t.Fatalf("expected fallback default_color_mode=system, got %q", got.ActiveStyle.DefaultColorMode)
 	}
+	if got.ActiveStyle.HomeLayout != "chatbot-hero" {
+		t.Fatalf("expected fallback home_layout=chatbot-hero for silk-pastel, got %q", got.ActiveStyle.HomeLayout)
+	}
+	if got.ActiveStyle.ShellLayout != "floating" {
+		t.Fatalf("expected fallback shell_layout=floating for silk-pastel, got %q", got.ActiveStyle.ShellLayout)
+	}
+	if got.ActiveStyle.AuthLayout != "split" {
+		t.Fatalf("expected fallback auth_layout=split for silk-pastel, got %q", got.ActiveStyle.AuthLayout)
+	}
+	if got.ActiveStyle.ContentWidth != "contained" {
+		t.Fatalf("expected fallback content_width=contained for silk-pastel, got %q", got.ActiveStyle.ContentWidth)
+	}
 	if len(got.CustomTemplates) != 1 {
 		t.Fatalf("expected 1 deduplicated custom template, got %d", len(got.CustomTemplates))
 	}
