@@ -6352,6 +6352,9 @@
 
         <!-- Tab: General -->
         <div v-show="activeTab === 'general'" class="space-y-6">
+          <!-- UI Style Templates -->
+          <UIThemeTemplateCard v-model="form.ui_theme_config" />
+
           <!-- Site Settings -->
           <div class="card">
             <div
@@ -9016,6 +9019,13 @@ import {
   stepUpBlockReason,
 } from "@/composables/useStepUp";
 import AdminAccessKeysSettings from "@/components/admin/settings/AdminAccessKeysSettings.vue";
+import UIThemeTemplateCard from "@/components/admin/settings/UIThemeTemplateCard.vue";
+import {
+  applyUIThemeConfig,
+  getDefaultUIThemeConfig,
+  normalizeUIThemeConfig,
+  type UIThemeConfig,
+} from "@/utils/uiTheme";
 import TotpStepUpDialog from "@/components/auth/TotpStepUpDialog.vue";
 import { affiliatesAPI, type AffiliateAdminEntry, type SimpleUser as AffiliateSimpleUser } from "@/api/admin/affiliates";
 import { extractApiErrorMessage, extractI18nErrorMessage } from "@/utils/apiError";
@@ -9831,6 +9841,7 @@ const form = reactive<SettingsForm>({
     endpoint: string;
     description: string;
   }>,
+  ui_theme_config: getDefaultUIThemeConfig() as UIThemeConfig,
   frontend_url: "",
   smtp_host: "",
   smtp_port: 587,
@@ -11100,6 +11111,7 @@ async function loadSettings() {
       settings.account_scheduling_thresholds,
     );
     form.backend_mode_enabled = settings.backend_mode_enabled;
+    form.ui_theme_config = normalizeUIThemeConfig(settings.ui_theme_config);
     form.default_subscriptions = normalizeDefaultSubscriptionSettings(
       settings.default_subscriptions,
     );
@@ -11510,6 +11522,7 @@ async function saveSettings() {
       table_page_size_options: form.table_page_size_options,
       custom_menu_items: form.custom_menu_items,
       custom_endpoints: form.custom_endpoints,
+      ui_theme_config: normalizeUIThemeConfig(form.ui_theme_config),
       frontend_url: form.frontend_url,
       smtp_host: form.smtp_host,
       smtp_port: form.smtp_port,
@@ -11913,6 +11926,11 @@ async function saveSettings() {
     // Save web search emulation config separately (errors handled internally)
     const wsOk = await saveWebSearchConfig();
     // Refresh cached settings so sidebar/header update immediately
+    form.ui_theme_config = normalizeUIThemeConfig(updated.ui_theme_config);
+    applyUIThemeConfig(form.ui_theme_config, {
+      respectSavedColorMode: false,
+      persistCache: true,
+    });
     await appStore.fetchPublicSettings(true);
     await adminSettingsStore.fetch(true);
     if (wsOk) {

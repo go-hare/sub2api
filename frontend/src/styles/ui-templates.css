@@ -1,0 +1,271 @@
+/* ============================================================================
+ * UI Style Template System (Inspired by Chatbot Pastel Silk / Pure White)
+ * Scoped via html[data-ui-style], [data-ui-btn], [data-ui-radius],
+ * [data-ui-gradient], [data-ui-glass] so default Sub2API remains untouched.
+ * ============================================================================ */
+
+:root[data-ui-style='silk-pastel'],
+:root[data-ui-style='silk-pure'] {
+  --silk-surface: #ffffff;
+  --silk-surface-muted: #f5f5f7;
+  --silk-surface-subtle: #f2f2f5;
+  --silk-surface-hover: #eaeaee;
+  --silk-surface-inverse: #141414;
+  --silk-surface-inverse-hover: #2a2a2e;
+  --silk-ink: #141416;
+  --silk-ink-secondary: #585861;
+  --silk-ink-muted: #6e6e78;
+  --silk-line: rgba(18, 18, 28, 0.08);
+  --silk-line-subtle: rgba(18, 18, 28, 0.055);
+  --silk-line-strong: rgba(18, 18, 28, 0.16);
+  --silk-shadow-card: 0 2px 12px rgba(18, 18, 28, 0.045);
+  --silk-shadow-modal: 0 40px 100px rgba(30, 20, 70, 0.14);
+  --silk-shadow-cta: 0 8px 20px rgba(18, 18, 28, 0.14);
+
+  --silk-gradient-page: linear-gradient(180deg, #fff5ef 0%, #fff4f7 34%, #f8f3fd 64%, #f1f3ff 100%);
+  --silk-gradient-rail: linear-gradient(180deg, #fff0e7 0%, #feeef2 34%, #f4edfc 64%, #eaedff 100%);
+  --silk-gradient-header: linear-gradient(180deg, rgba(255, 245, 239, 0.86) 0%, rgba(250, 245, 252, 0.82) 100%);
+  --silk-gradient-modal: linear-gradient(180deg, #fff6f1 0%, #fff5f8 34%, #f9f5fe 64%, #f3f5ff 100%);
+  --silk-hero-aura:
+    radial-gradient(ellipse 54% 58% at 14% 72%, rgba(255, 218, 192, 0.68) 0%, rgba(255, 228, 208, 0.3) 44%, rgba(255, 255, 255, 0) 76%),
+    radial-gradient(ellipse 56% 52% at 50% 62%, rgba(235, 224, 255, 0.62) 0%, rgba(244, 236, 255, 0.28) 48%, rgba(255, 255, 255, 0) 78%),
+    radial-gradient(ellipse 54% 58% at 86% 68%, rgba(206, 224, 255, 0.68) 0%, rgba(222, 234, 255, 0.3) 44%, rgba(255, 255, 255, 0) 76%),
+    linear-gradient(180deg, #fff8f4 0%, #faf6fe 55%, #f3f5ff 100%);
+}
+
+:root[data-ui-style='silk-pure'],
+:root[data-ui-style='silk-pastel'][data-ui-gradient='off'] {
+  --silk-gradient-page: #ffffff;
+  --silk-gradient-rail: #f7f7f9;
+  --silk-gradient-header: rgba(255, 255, 255, 0.88);
+  --silk-gradient-modal: #ffffff;
+  --silk-hero-aura: linear-gradient(180deg, #ffffff 0%, #f7f7fa 100%);
+}
+
+:root.dark[data-ui-style='silk-pastel'],
+:root.dark[data-ui-style='silk-pure'] {
+  --silk-surface: #141418;
+  --silk-surface-muted: #1d1d24;
+  --silk-surface-subtle: #23232c;
+  --silk-surface-hover: #2c2c37;
+  --silk-surface-inverse: #f4f4f6;
+  --silk-surface-inverse-hover: #e2e2ea;
+  --silk-ink: #f3f3f6;
+  --silk-ink-secondary: #b4b4c0;
+  --silk-ink-muted: #8e8e9c;
+  --silk-line: rgba(255, 255, 255, 0.09);
+  --silk-line-subtle: rgba(255, 255, 255, 0.055);
+  --silk-line-strong: rgba(255, 255, 255, 0.18);
+  --silk-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.3);
+  --silk-shadow-modal: 0 40px 100px rgba(0, 0, 0, 0.58);
+  --silk-shadow-cta: 0 8px 22px rgba(0, 0, 0, 0.42);
+
+  --silk-gradient-page: linear-gradient(180deg, #17161e 0%, #14141a 55%, #12141c 100%);
+  --silk-gradient-rail: linear-gradient(180deg, #1c1822 0%, #191724 45%, #141826 100%);
+  --silk-gradient-header: linear-gradient(180deg, rgba(24, 22, 31, 0.88) 0%, rgba(20, 20, 26, 0.84) 100%);
+  --silk-gradient-modal: linear-gradient(180deg, #1e1c27 0%, #171720 55%, #151621 100%);
+  --silk-hero-aura:
+    radial-gradient(ellipse 54% 58% at 14% 72%, rgba(166, 94, 68, 0.24) 0%, rgba(17, 17, 22, 0) 74%),
+    radial-gradient(ellipse 56% 52% at 50% 62%, rgba(110, 82, 186, 0.26) 0%, rgba(17, 17, 22, 0) 76%),
+    radial-gradient(ellipse 54% 58% at 86% 68%, rgba(68, 114, 186, 0.22) 0%, rgba(17, 17, 22, 0) 74%),
+    linear-gradient(180deg, #131218 0%, #111116 100%);
+}
+
+:root.dark[data-ui-style='silk-pure'],
+:root.dark[data-ui-style='silk-pastel'][data-ui-gradient='off'] {
+  --silk-gradient-page: #111116;
+  --silk-gradient-rail: #16161d;
+  --silk-gradient-header: rgba(17, 17, 22, 0.88);
+  --silk-gradient-modal: #181820;
+  --silk-hero-aura: linear-gradient(180deg, #111116 0%, #16161e 100%);
+}
+
+/* Radius scale tokens */
+:root[data-ui-radius='compact'] {
+  --ui-tpl-radius-card: 10px;
+  --ui-tpl-radius-control: 8px;
+  --ui-tpl-radius-modal: 14px;
+  --ui-tpl-radius-item: 8px;
+}
+
+:root[data-ui-radius='standard'] {
+  --ui-tpl-radius-card: 14px;
+  --ui-tpl-radius-control: 12px;
+  --ui-tpl-radius-modal: 18px;
+  --ui-tpl-radius-item: 10px;
+}
+
+:root[data-ui-radius='silk'] {
+  --ui-tpl-radius-card: 16px;
+  --ui-tpl-radius-control: 14px;
+  --ui-tpl-radius-modal: 28px;
+  --ui-tpl-radius-item: 12px;
+}
+
+/* ============================================================================
+ * Silk Surface & Shell Overrides
+ * ============================================================================ */
+
+:root[data-ui-style='silk-pastel'] body,
+:root[data-ui-style='silk-pure'] body {
+  background: var(--silk-gradient-page);
+  background-attachment: fixed;
+  color: var(--silk-ink);
+}
+
+/* Main AppLayout shell */
+:root[data-ui-style='silk-pastel'] .min-h-screen.bg-gray-50,
+:root[data-ui-style='silk-pure'] .min-h-screen.bg-gray-50 {
+  background: var(--silk-gradient-page) !important;
+}
+
+:root[data-ui-style='silk-pastel'] .bg-mesh-gradient,
+:root[data-ui-style='silk-pure'] .bg-mesh-gradient {
+  background-image: none !important;
+}
+
+/* Sidebar */
+:root[data-ui-style='silk-pastel'] .sidebar,
+:root[data-ui-style='silk-pure'] .sidebar {
+  background: var(--silk-gradient-rail) !important;
+  border-right: 1px solid var(--silk-line) !important;
+  box-shadow: none !important;
+}
+
+:root[data-ui-style='silk-pastel'] .sidebar-link,
+:root[data-ui-style='silk-pure'] .sidebar-link {
+  border-radius: var(--ui-tpl-radius-item, 12px);
+}
+
+:root[data-ui-style='silk-pastel'] .sidebar-link-active,
+:root[data-ui-style='silk-pure'] .sidebar-link-active {
+  background: color-mix(in srgb, var(--silk-surface) 88%, transparent) !important;
+  border: 1px solid var(--silk-line);
+  box-shadow: 0 2px 10px rgba(18, 18, 28, 0.06);
+}
+
+/* Header */
+:root[data-ui-style='silk-pastel'] header.glass,
+:root[data-ui-style='silk-pure'] header.glass {
+  background: var(--silk-gradient-header) !important;
+  border-bottom: 1px solid var(--silk-line) !important;
+}
+
+:root[data-ui-glass='on'] header.glass {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+:root[data-ui-glass='off'] header.glass,
+:root[data-ui-glass='off'] .modal-overlay,
+:root[data-ui-glass='off'] .card-glass {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Cards & Panels */
+:root[data-ui-style='silk-pastel'] .card,
+:root[data-ui-style='silk-pure'] .card {
+  background: color-mix(in srgb, var(--silk-surface) 88%, transparent);
+  border: 1px solid var(--silk-line);
+  border-radius: var(--ui-tpl-radius-card, 16px);
+  box-shadow: var(--silk-shadow-card);
+}
+
+:root[data-ui-style='silk-pastel'] .card-glass,
+:root[data-ui-style='silk-pure'] .card-glass {
+  background: color-mix(in srgb, var(--silk-surface) 82%, transparent);
+  border: 1px solid var(--silk-line);
+  border-radius: var(--ui-tpl-radius-modal, 24px);
+  box-shadow: var(--silk-shadow-modal);
+}
+
+/* Modals */
+:root[data-ui-style='silk-pastel'] .modal-overlay,
+:root[data-ui-style='silk-pure'] .modal-overlay {
+  background-color: rgba(24, 20, 40, 0.34);
+  backdrop-filter: blur(10px);
+}
+
+:root[data-ui-style='silk-pastel'] .modal-content,
+:root[data-ui-style='silk-pure'] .modal-content {
+  background: var(--silk-gradient-modal) !important;
+  border: 1px solid var(--silk-line) !important;
+  border-radius: var(--ui-tpl-radius-modal, 28px) !important;
+  box-shadow: var(--silk-shadow-modal) !important;
+}
+
+/* Inputs & Selects */
+:root[data-ui-style='silk-pastel'] .input,
+:root[data-ui-style='silk-pure'] .input {
+  border-radius: var(--ui-tpl-radius-control, 14px);
+  border: 1px solid var(--silk-line);
+  background-color: var(--silk-surface-muted);
+  color: var(--silk-ink);
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+:root[data-ui-style='silk-pastel'] .input:focus,
+:root[data-ui-style='silk-pure'] .input:focus {
+  border-color: var(--silk-line-strong);
+  background-color: var(--silk-surface);
+  box-shadow: 0 0 0 3px rgb(var(--color-primary-500) / 0.14);
+}
+
+/* Buttons */
+:root[data-ui-radius] .btn {
+  border-radius: var(--ui-tpl-radius-control, 14px);
+}
+
+:root[data-ui-btn='inverse'] .btn-primary {
+  background-image: none !important;
+  background-color: #141414 !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 20px rgba(18, 18, 28, 0.14) !important;
+}
+
+:root[data-ui-btn='inverse'] .btn-primary:hover {
+  background-color: #2a2a2e !important;
+}
+
+:root.dark[data-ui-btn='inverse'] .btn-primary {
+  background-color: #f4f4f6 !important;
+  color: #141418 !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42) !important;
+}
+
+:root.dark[data-ui-btn='inverse'] .btn-primary:hover {
+  background-color: #e2e2ea !important;
+}
+
+:root[data-ui-style='silk-pastel'] .btn-secondary,
+:root[data-ui-style='silk-pure'] .btn-secondary {
+  background-color: var(--silk-surface-muted);
+  border: 1px solid var(--silk-line);
+  color: var(--silk-ink);
+  box-shadow: none;
+}
+
+:root[data-ui-style='silk-pastel'] .btn-secondary:hover,
+:root[data-ui-style='silk-pure'] .btn-secondary:hover {
+  background-color: var(--silk-surface-hover);
+}
+
+/* Settings tabs */
+:root[data-ui-style='silk-pastel'] .settings-tabs-shell,
+:root[data-ui-style='silk-pure'] .settings-tabs-shell {
+  background: color-mix(in srgb, var(--silk-surface) 78%, transparent);
+  border: 1px solid var(--silk-line);
+  border-radius: var(--ui-tpl-radius-card, 16px);
+}
+
+/* Auth / Login Hero Aura */
+:root[data-ui-style='silk-pastel'] .ui-auth-bg,
+:root[data-ui-style='silk-pure'] .ui-auth-bg {
+  background: var(--silk-hero-aura) !important;
+}
+
+:root[data-ui-style='silk-pastel'] .ui-auth-grid,
+:root[data-ui-style='silk-pure'] .ui-auth-grid {
+  opacity: 0 !important;
+}

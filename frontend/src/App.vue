@@ -11,6 +11,7 @@ import { getSetupStatus } from '@/api/setup'
 import { updateFavicon } from '@/utils/branding'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import { resolveSiteBillingMode } from '@/utils/siteBillingMode'
+import { applyUIThemeConfig } from '@/utils/uiTheme'
 
 const router = useRouter()
 const route = useRoute()
@@ -32,6 +33,16 @@ function updateDocumentTitle() {
 }
 
 // Watch for site settings changes and update favicon/title
+watch(
+  () => appStore.cachedPublicSettings?.ui_theme_config,
+  (nextTheme) => {
+    if (nextTheme) {
+      applyUIThemeConfig(nextTheme)
+    }
+  },
+  { immediate: true, deep: true }
+)
+
 watch(
   () => appStore.siteLogo,
   (newLogo) => {

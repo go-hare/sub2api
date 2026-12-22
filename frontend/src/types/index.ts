@@ -2,6 +2,10 @@
  * Core Type Definitions for Sub2API Frontend
  */
 
+import type { UIThemeConfig, UIThemePreset } from '@/utils/uiTheme'
+
+export type { UIThemeConfig, UIThemePreset }
+
 // ==================== Common Types ====================
 
 export interface SelectOption {
@@ -249,6 +253,7 @@ export interface PublicSettings {
   table_page_size_options: number[]
   custom_menu_items: CustomMenuItem[]
   custom_endpoints: CustomEndpoint[]
+  ui_theme_config?: UIThemeConfig | null
   linuxdo_oauth_enabled: boolean
   dingtalk_oauth_enabled?: boolean
   wechat_oauth_enabled: boolean

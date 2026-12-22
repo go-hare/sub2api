@@ -6,7 +6,9 @@ import i18n, { initI18n } from './i18n'
 import { useAppStore } from '@/stores/app'
 import { updateFavicon } from '@/utils/branding'
 import { isIOSDevice } from '@/utils/device'
+import { applyCachedUITheme, applyUIThemeConfig } from '@/utils/uiTheme'
 import './style.css'
+import './styles/ui-templates.css'
 
 function initIOSViewportZoomFix() {
   // iOS Safari 在输入框字号小于 16px 时聚焦会自动放大页面，且失焦后不会恢复。
@@ -47,8 +49,9 @@ function initVitePreloadErrorRecovery() {
 }
 
 async function bootstrap() {
-  // Apply theme class globally before app mount to keep all routes consistent.
+  // Apply theme class and cached UI style template before app mount to prevent flash.
   initThemeClass()
+  applyCachedUITheme()
   initIOSViewportZoomFix()
   initVitePreloadErrorRecovery()
 
@@ -60,6 +63,9 @@ async function bootstrap() {
   // This must happen after pinia is installed but before router and i18n
   const appStore = useAppStore()
   appStore.initFromInjectedConfig()
+  if (appStore.cachedPublicSettings?.ui_theme_config) {
+    applyUIThemeConfig(appStore.cachedPublicSettings.ui_theme_config)
+  }
 
   // Set document title immediately after config is loaded
   if (appStore.siteName && appStore.siteName !== 'Sub2API') {

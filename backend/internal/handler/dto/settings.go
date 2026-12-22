@@ -164,6 +164,7 @@ type SystemSettings struct {
 	TablePageSizeOptions        []int            `json:"table_page_size_options"`
 	CustomMenuItems             []CustomMenuItem `json:"custom_menu_items"`
 	CustomEndpoints             []CustomEndpoint `json:"custom_endpoints"`
+	UIThemeConfig               *UIThemeConfig   `json:"ui_theme_config,omitempty"`
 
 	DefaultConcurrency           int                          `json:"default_concurrency"`
 	DefaultBalance               float64                      `json:"default_balance"`
@@ -404,6 +405,7 @@ type PublicSettings struct {
 	TablePageSizeOptions                []int                    `json:"table_page_size_options"`
 	CustomMenuItems                     []CustomMenuItem         `json:"custom_menu_items"`
 	CustomEndpoints                     []CustomEndpoint         `json:"custom_endpoints"`
+	UIThemeConfig                       *UIThemeConfig           `json:"ui_theme_config,omitempty"`
 	DingTalkOAuthEnabled                bool                     `json:"dingtalk_oauth_enabled"`
 	LinuxDoOAuthEnabled                 bool                     `json:"linuxdo_oauth_enabled"`
 	WeChatOAuthEnabled                  bool                     `json:"wechat_oauth_enabled"`
@@ -631,4 +633,134 @@ func ParseCustomEndpoints(raw string) []CustomEndpoint {
 		return []CustomEndpoint{}
 	}
 	return items
+}
+
+// UIThemePreset defines one UI visual style template (built-in override or custom saved preset).
+type UIThemePreset struct {
+	ID                 string `json:"id"`
+	Name               string `json:"name"`
+	BaseStyle          string `json:"base_style"`           // default | silk-pastel | silk-pure
+	AccentColor        string `json:"accent_color"`         // #rrggbb
+	PrimaryButtonStyle string `json:"primary_button_style"` // inverse | accent
+	RadiusScale        string `json:"radius_scale"`         // compact | standard | silk
+	SurfaceGradient    bool   `json:"surface_gradient"`
+	GlassBlur          bool   `json:"glass_blur"`
+	DefaultColorMode   string `json:"default_color_mode"` // system | light | dark
+}
+
+// UIThemeConfig stores the active UI style template and admin-saved custom templates.
+type UIThemeConfig struct {
+	ActiveTemplateID string          `json:"active_template_id"`
+	ActiveStyle      UIThemePreset   `json:"active_style"`
+	CustomTemplates  []UIThemePreset `json:"custom_templates"`
+}
+
+func isValidHexColor(raw string) bool {
+	if len(raw) != 7 || raw[0] != '#' {
+		return false
+	}
+	for i := 1; i < 7; i++ {
+		c := raw[i]
+		isHex := (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+		if !isHex {
+			return false
+		}
+	}
+	return true
+}
+
+func sanitizeUIThemePreset(in UIThemePreset, fallbackID, fallbackName string) UIThemePreset {
+	out := in
+	out.ID = strings.TrimSpace(out.ID)
+	if out.ID == "" {
+		out.ID = fallbackID
+	}
+	if len(out.ID) > 64 {
+		out.ID = out.ID[:64]
+	}
+	out.Name = strings.TrimSpace(out.Name)
+	if out.Name == "" {
+		out.Name = fallbackName
+	}
+	if len(out.Name) > 60 {
+		out.Name = out.Name[:60]
+	}
+	switch out.BaseStyle {
+	case "default", "silk-pastel", "silk-pure":
+	default:
+		out.BaseStyle = "default"
+	}
+	out.AccentColor = strings.ToLower(strings.TrimSpace(out.AccentColor))
+	if !isValidHexColor(out.AccentColor) {
+		if out.BaseStyle == "default" {
+			out.AccentColor = "#14b8a6"
+		} else {
+			out.AccentColor = "#5b47c9"
+		}
+	}
+	switch out.PrimaryButtonStyle {
+	case "inverse", "accent":
+	default:
+		if out.BaseStyle == "default" {
+			out.PrimaryButtonStyle = "accent"
+		} else {
+			out.PrimaryButtonStyle = "inverse"
+		}
+	}
+	switch out.RadiusScale {
+	case "compact", "standard", "silk":
+	default:
+		if out.BaseStyle == "default" {
+			out.RadiusScale = "standard"
+		} else {
+			out.RadiusScale = "silk"
+		}
+	}
+	switch out.DefaultColorMode {
+	case "system", "light", "dark":
+	default:
+		out.DefaultColorMode = "system"
+	}
+	return out
+}
+
+// NormalizeUIThemeConfig validates and normalizes a UIThemeConfig payload.
+func NormalizeUIThemeConfig(in *UIThemeConfig) *UIThemeConfig {
+	if in == nil {
+		return nil
+	}
+	out := &UIThemeConfig{
+		ActiveTemplateID: strings.TrimSpace(in.ActiveTemplateID),
+		ActiveStyle:      sanitizeUIThemePreset(in.ActiveStyle, "default", "Default"),
+		CustomTemplates:  make([]UIThemePreset, 0, len(in.CustomTemplates)),
+	}
+	if out.ActiveTemplateID == "" {
+		out.ActiveTemplateID = out.ActiveStyle.ID
+	}
+	seen := make(map[string]struct{}, len(in.CustomTemplates))
+	for i, tpl := range in.CustomTemplates {
+		if len(out.CustomTemplates) >= 20 {
+			break
+		}
+		clean := sanitizeUIThemePreset(tpl, "custom-"+string(rune('a'+(i%26))), "Custom")
+		if _, dup := seen[clean.ID]; dup {
+			continue
+		}
+		seen[clean.ID] = struct{}{}
+		out.CustomTemplates = append(out.CustomTemplates, clean)
+	}
+	return out
+}
+
+// ParseUIThemeConfig parses a JSON string into a normalized UIThemeConfig.
+func ParseUIThemeConfig(raw string) *UIThemeConfig {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	var cfg UIThemeConfig
+	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
+		return nil
+	}
+	return NormalizeUIThemeConfig(&cfg)
 }

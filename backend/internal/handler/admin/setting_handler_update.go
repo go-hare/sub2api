@@ -168,6 +168,7 @@ type UpdateSettingsRequest struct {
 	TablePageSizeOptions        []int                 `json:"table_page_size_options"`
 	CustomMenuItems             *[]dto.CustomMenuItem `json:"custom_menu_items"`
 	CustomEndpoints             *[]dto.CustomEndpoint `json:"custom_endpoints"`
+	UIThemeConfig               *dto.UIThemeConfig    `json:"ui_theme_config"`
 
 	// 默认配置
 	DefaultConcurrency                        int                               `json:"default_concurrency"`
@@ -1367,6 +1368,17 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		maxEndpointDescriptionLen = 200
 	)
 
+	uiThemeConfigJSON := previousSettings.UIThemeConfig
+	if req.UIThemeConfig != nil {
+		normalizedTheme := dto.NormalizeUIThemeConfig(req.UIThemeConfig)
+		themeBytes, err := json.Marshal(normalizedTheme)
+		if err != nil {
+			response.BadRequest(c, "Failed to serialize UI theme config")
+			return
+		}
+		uiThemeConfigJSON = string(themeBytes)
+	}
+
 	customEndpointsJSON := previousSettings.CustomEndpoints
 	if req.CustomEndpoints != nil {
 		endpoints := *req.CustomEndpoints
@@ -1661,6 +1673,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		TablePageSizeOptions:                   req.TablePageSizeOptions,
 		CustomMenuItems:                        customMenuJSON,
 		CustomEndpoints:                        customEndpointsJSON,
+		UIThemeConfig:                          uiThemeConfigJSON,
 		DefaultConcurrency:                     req.DefaultConcurrency,
 		DefaultBalance:                         req.DefaultBalance,
 		AffiliateRebateRate:                    affiliateRebateRate,
@@ -2325,6 +2338,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		TablePageSizeOptions:                                   updatedSettings.TablePageSizeOptions,
 		CustomMenuItems:                                        dto.ParseCustomMenuItems(updatedSettings.CustomMenuItems),
 		CustomEndpoints:                                        dto.ParseCustomEndpoints(updatedSettings.CustomEndpoints),
+		UIThemeConfig:                                          dto.ParseUIThemeConfig(updatedSettings.UIThemeConfig),
 		DefaultConcurrency:                                     updatedSettings.DefaultConcurrency,
 		DefaultBalance:                                         updatedSettings.DefaultBalance,
 		AffiliateRebateRate:                                    updatedSettings.AffiliateRebateRate,
