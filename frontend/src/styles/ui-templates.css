@@ -7,9 +7,14 @@
 :root[data-ui-style='silk-pastel'],
 :root[data-ui-style='silk-pure'] {
   --silk-surface: #ffffff;
-  --silk-surface-muted: #f5f5f7;
-  --silk-surface-subtle: #f2f2f5;
-  --silk-surface-hover: #eaeaee;
+  --silk-surface-card: rgba(255, 255, 255, 0.86);
+  --silk-surface-subcard: linear-gradient(180deg, rgba(255, 248, 244, 0.78) 0%, rgba(246, 243, 253, 0.74) 100%);
+  --silk-surface-control: rgba(247, 245, 251, 0.88);
+  --silk-surface-table-head: rgba(249, 246, 253, 0.84);
+  --silk-surface-row-hover: rgb(var(--color-primary-500) / 0.045);
+  --silk-surface-muted: #f5f4f8;
+  --silk-surface-subtle: #f2f1f6;
+  --silk-surface-hover: #eae8f1;
   --silk-surface-inverse: #141414;
   --silk-surface-inverse-hover: #2a2a2e;
   --silk-ink: #141416;
@@ -18,7 +23,8 @@
   --silk-line: rgba(18, 18, 28, 0.08);
   --silk-line-subtle: rgba(18, 18, 28, 0.055);
   --silk-line-strong: rgba(18, 18, 28, 0.16);
-  --silk-shadow-card: 0 2px 12px rgba(18, 18, 28, 0.045);
+  --silk-shadow-card: 0 2px 14px rgba(32, 24, 64, 0.045), 0 1px 0 rgba(255, 255, 255, 0.72) inset;
+  --silk-shadow-subcard: 0 1px 3px rgba(32, 24, 64, 0.03);
   --silk-shadow-modal: 0 40px 100px rgba(30, 20, 70, 0.14);
   --silk-shadow-cta: 0 8px 20px rgba(18, 18, 28, 0.14);
 
@@ -35,6 +41,10 @@
 
 :root[data-ui-style='silk-pure'],
 :root[data-ui-style='silk-pastel'][data-ui-gradient='off'] {
+  --silk-surface-card: #ffffff;
+  --silk-surface-subcard: #f7f7fa;
+  --silk-surface-control: #f5f5f7;
+  --silk-surface-table-head: #f8f8fa;
   --silk-gradient-page: #ffffff;
   --silk-gradient-rail: #f7f7f9;
   --silk-gradient-header: rgba(255, 255, 255, 0.88);
@@ -45,6 +55,11 @@
 :root.dark[data-ui-style='silk-pastel'],
 :root.dark[data-ui-style='silk-pure'] {
   --silk-surface: #141418;
+  --silk-surface-card: rgba(24, 24, 32, 0.84);
+  --silk-surface-subcard: rgba(255, 255, 255, 0.035);
+  --silk-surface-control: #1d1d26;
+  --silk-surface-table-head: rgba(255, 255, 255, 0.04);
+  --silk-surface-row-hover: rgba(255, 255, 255, 0.035);
   --silk-surface-muted: #1d1d24;
   --silk-surface-subtle: #23232c;
   --silk-surface-hover: #2c2c37;
@@ -56,7 +71,8 @@
   --silk-line: rgba(255, 255, 255, 0.09);
   --silk-line-subtle: rgba(255, 255, 255, 0.055);
   --silk-line-strong: rgba(255, 255, 255, 0.18);
-  --silk-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.3);
+  --silk-shadow-card: 0 2px 12px rgba(0, 0, 0, 0.32);
+  --silk-shadow-subcard: 0 1px 4px rgba(0, 0, 0, 0.22);
   --silk-shadow-modal: 0 40px 100px rgba(0, 0, 0, 0.58);
   --silk-shadow-cta: 0 8px 22px rgba(0, 0, 0, 0.42);
 
@@ -73,6 +89,10 @@
 
 :root.dark[data-ui-style='silk-pure'],
 :root.dark[data-ui-style='silk-pastel'][data-ui-gradient='off'] {
+  --silk-surface-card: #16161d;
+  --silk-surface-subcard: #1c1c25;
+  --silk-surface-control: #1f1f29;
+  --silk-surface-table-head: #1b1b23;
   --silk-gradient-page: #111116;
   --silk-gradient-rail: #16161d;
   --silk-gradient-header: rgba(17, 17, 22, 0.88);
@@ -80,9 +100,13 @@
   --silk-hero-aura: linear-gradient(180deg, #111116 0%, #16161e 100%);
 }
 
-/* Radius scale tokens */
+/* ============================================================================
+ * Radius Scale Tokens (Applies across all base styles when configured)
+ * ============================================================================ */
+
 :root[data-ui-radius='compact'] {
   --ui-tpl-radius-card: 10px;
+  --ui-tpl-radius-panel: 14px;
   --ui-tpl-radius-control: 8px;
   --ui-tpl-radius-modal: 14px;
   --ui-tpl-radius-item: 8px;
@@ -90,16 +114,42 @@
 
 :root[data-ui-radius='standard'] {
   --ui-tpl-radius-card: 14px;
+  --ui-tpl-radius-panel: 18px;
   --ui-tpl-radius-control: 12px;
   --ui-tpl-radius-modal: 18px;
   --ui-tpl-radius-item: 10px;
 }
 
 :root[data-ui-radius='silk'] {
-  --ui-tpl-radius-card: 16px;
+  --ui-tpl-radius-card: 18px;
+  --ui-tpl-radius-panel: 24px;
   --ui-tpl-radius-control: 14px;
   --ui-tpl-radius-modal: 28px;
   --ui-tpl-radius-item: 12px;
+}
+
+:root[data-ui-radius] .btn,
+:root[data-ui-radius] .btn-md,
+:root[data-ui-radius] .btn-icon,
+:root[data-ui-radius] .input,
+:root[data-ui-radius] .select-trigger {
+  border-radius: var(--ui-tpl-radius-control) !important;
+}
+
+:root[data-ui-radius] .btn-sm {
+  border-radius: var(--ui-tpl-radius-item) !important;
+}
+
+:root[data-ui-radius] .card,
+:root[data-ui-radius] .stat-card,
+:root[data-ui-radius] .table-scroll-container,
+:root[data-ui-radius] .table-container {
+  border-radius: var(--ui-tpl-radius-card) !important;
+}
+
+:root[data-ui-radius] .modal-content,
+:root[data-ui-radius] .dialog-container {
+  border-radius: var(--ui-tpl-radius-modal) !important;
 }
 
 /* ============================================================================
@@ -132,16 +182,26 @@
   box-shadow: none !important;
 }
 
+:root[data-ui-style='silk-pastel'] .sidebar-header,
+:root[data-ui-style='silk-pure'] .sidebar-header {
+  border-bottom-color: var(--silk-line) !important;
+}
+
 :root[data-ui-style='silk-pastel'] .sidebar-link,
 :root[data-ui-style='silk-pure'] .sidebar-link {
   border-radius: var(--ui-tpl-radius-item, 12px);
 }
 
+:root[data-ui-style='silk-pastel'] .sidebar-link:hover,
+:root[data-ui-style='silk-pure'] .sidebar-link:hover {
+  background: color-mix(in srgb, var(--silk-surface) 58%, transparent) !important;
+}
+
 :root[data-ui-style='silk-pastel'] .sidebar-link-active,
 :root[data-ui-style='silk-pure'] .sidebar-link-active {
-  background: color-mix(in srgb, var(--silk-surface) 88%, transparent) !important;
+  background: color-mix(in srgb, var(--silk-surface) 92%, transparent) !important;
   border: 1px solid var(--silk-line);
-  box-shadow: 0 2px 10px rgba(18, 18, 28, 0.06);
+  box-shadow: 0 2px 10px rgba(32, 24, 64, 0.06);
 }
 
 /* Header */
@@ -151,71 +211,308 @@
   border-bottom: 1px solid var(--silk-line) !important;
 }
 
-:root[data-ui-glass='on'] header.glass {
+:root[data-ui-glass='on'] header.glass,
+:root[data-ui-glass='on'][data-ui-style='silk-pastel'] .card,
+:root[data-ui-glass='on'][data-ui-style='silk-pastel'] .table-scroll-container {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
 :root[data-ui-glass='off'] header.glass,
 :root[data-ui-glass='off'] .modal-overlay,
-:root[data-ui-glass='off'] .card-glass {
+:root[data-ui-glass='off'] .dialog-overlay,
+:root[data-ui-glass='off'] .card-glass,
+:root[data-ui-glass='off'] .glass-card,
+:root[data-ui-glass='off'] .settings-tabs-shell,
+:root[data-ui-glass='off'] .settings-save-dock {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-/* Cards & Panels */
+/* ============================================================================
+ * Cards, Utility Panels & Nested Metric Sub-cards (Ops, Dashboard, Settings)
+ * ============================================================================ */
+
 :root[data-ui-style='silk-pastel'] .card,
-:root[data-ui-style='silk-pure'] .card {
-  background: color-mix(in srgb, var(--silk-surface) 88%, transparent);
-  border: 1px solid var(--silk-line);
-  border-radius: var(--ui-tpl-radius-card, 16px);
-  box-shadow: var(--silk-shadow-card);
+:root[data-ui-style='silk-pure'] .card,
+:root[data-ui-style='silk-pastel'] .stat-card,
+:root[data-ui-style='silk-pure'] .stat-card {
+  background: var(--silk-surface-card) !important;
+  border: 1px solid var(--silk-line) !important;
+  border-radius: var(--ui-tpl-radius-card, 18px) !important;
+  box-shadow: var(--silk-shadow-card) !important;
 }
 
 :root[data-ui-style='silk-pastel'] .card-glass,
-:root[data-ui-style='silk-pure'] .card-glass {
-  background: color-mix(in srgb, var(--silk-surface) 82%, transparent);
-  border: 1px solid var(--silk-line);
-  border-radius: var(--ui-tpl-radius-modal, 24px);
-  box-shadow: var(--silk-shadow-modal);
-}
-
-/* Modals */
-:root[data-ui-style='silk-pastel'] .modal-overlay,
-:root[data-ui-style='silk-pure'] .modal-overlay {
-  background-color: rgba(24, 20, 40, 0.34);
-  backdrop-filter: blur(10px);
-}
-
-:root[data-ui-style='silk-pastel'] .modal-content,
-:root[data-ui-style='silk-pure'] .modal-content {
-  background: var(--silk-gradient-modal) !important;
+:root[data-ui-style='silk-pure'] .card-glass,
+:root[data-ui-style='silk-pastel'] .glass-card,
+:root[data-ui-style='silk-pure'] .glass-card {
+  background: color-mix(in srgb, var(--silk-surface) 82%, transparent) !important;
   border: 1px solid var(--silk-line) !important;
-  border-radius: var(--ui-tpl-radius-modal, 28px) !important;
+  border-radius: var(--ui-tpl-radius-modal, 24px) !important;
   box-shadow: var(--silk-shadow-modal) !important;
 }
 
-/* Inputs & Selects */
+/* Utility white containers inside main content (e.g., OpsDashboard rounded-3xl/2xl bg-white) */
+:root[data-ui-style='silk-pastel'] main .rounded-3xl.bg-white,
+:root[data-ui-style='silk-pure'] main .rounded-3xl.bg-white,
+:root.dark[data-ui-style='silk-pastel'] main .rounded-3xl.dark\:bg-dark-800,
+:root.dark[data-ui-style='silk-pure'] main .rounded-3xl.dark\:bg-dark-800 {
+  background: var(--silk-surface-card) !important;
+  border: 1px solid var(--silk-line) !important;
+  border-radius: var(--ui-tpl-radius-panel, 24px) !important;
+  box-shadow: var(--silk-shadow-card) !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+}
+
+:root[data-ui-style='silk-pastel'] main .rounded-2xl.bg-white,
+:root[data-ui-style='silk-pure'] main .rounded-2xl.bg-white,
+:root.dark[data-ui-style='silk-pastel'] main .rounded-2xl.dark\:bg-dark-800,
+:root.dark[data-ui-style='silk-pure'] main .rounded-2xl.dark\:bg-dark-800 {
+  background: var(--silk-surface-card) !important;
+  border-color: var(--silk-line) !important;
+  border-radius: var(--ui-tpl-radius-card, 18px) !important;
+  box-shadow: var(--silk-shadow-card) !important;
+}
+
+/* Inner nested metric/stat sub-cards (e.g., OpsDashboard 6 metric boxes & health box) */
+:root[data-ui-style='silk-pastel'] main .rounded-2xl.bg-gray-50,
+:root[data-ui-style='silk-pure'] main .rounded-2xl.bg-gray-50,
+:root[data-ui-style='silk-pastel'] main .rounded-xl.bg-gray-50,
+:root[data-ui-style='silk-pure'] main .rounded-xl.bg-gray-50,
+:root.dark[data-ui-style='silk-pastel'] main .rounded-2xl.dark\:bg-dark-900,
+:root.dark[data-ui-style='silk-pure'] main .rounded-2xl.dark\:bg-dark-900,
+:root.dark[data-ui-style='silk-pastel'] main .rounded-xl.dark\:bg-dark-900,
+:root.dark[data-ui-style='silk-pure'] main .rounded-xl.dark\:bg-dark-900 {
+  background: var(--silk-surface-subcard) !important;
+  border: 1px solid var(--silk-line) !important;
+  border-radius: var(--ui-tpl-radius-card, 16px) !important;
+  box-shadow: var(--silk-shadow-subcard);
+}
+
+/* ============================================================================
+ * Tables & Pagination (TablePageLayout, DataTable, Pagination)
+ * ============================================================================ */
+
+:root[data-ui-style='silk-pastel'] .table-scroll-container,
+:root[data-ui-style='silk-pure'] .table-scroll-container,
+:root[data-ui-style='silk-pastel'] .table-container,
+:root[data-ui-style='silk-pure'] .table-container {
+  background: var(--silk-surface-card) !important;
+  border: 1px solid var(--silk-line) !important;
+  border-radius: var(--ui-tpl-radius-card, 18px) !important;
+  box-shadow: var(--silk-shadow-card) !important;
+}
+
+:root[data-ui-style='silk-pastel'] .table-scroll-container thead,
+:root[data-ui-style='silk-pure'] .table-scroll-container thead,
+:root[data-ui-style='silk-pastel'] .table-wrapper thead,
+:root[data-ui-style='silk-pure'] .table-wrapper thead,
+:root[data-ui-style='silk-pastel'] .table thead,
+:root[data-ui-style='silk-pure'] .table thead {
+  background: var(--silk-surface-table-head) !important;
+}
+
+:root[data-ui-style='silk-pastel'] .table-wrapper th,
+:root[data-ui-style='silk-pure'] .table-wrapper th,
+:root[data-ui-style='silk-pastel'] .table th,
+:root[data-ui-style='silk-pure'] .table th {
+  background: transparent !important;
+  border-bottom-color: var(--silk-line) !important;
+  color: var(--silk-ink-secondary) !important;
+  font-weight: 600 !important;
+}
+
+:root[data-ui-style='silk-pastel'] .table-wrapper td,
+:root[data-ui-style='silk-pure'] .table-wrapper td,
+:root[data-ui-style='silk-pastel'] .table td,
+:root[data-ui-style='silk-pure'] .table td {
+  border-bottom-color: var(--silk-line-subtle) !important;
+}
+
+:root[data-ui-style='silk-pastel'] .table-wrapper tbody tr:hover,
+:root[data-ui-style='silk-pure'] .table-wrapper tbody tr:hover,
+:root[data-ui-style='silk-pastel'] .table tbody tr:hover,
+:root[data-ui-style='silk-pure'] .table tbody tr:hover {
+  background-color: var(--silk-surface-row-hover) !important;
+}
+
+/* Pagination bar & pager controls */
+:root[data-ui-style='silk-pastel'] .layout-section-fixed > .border-t.bg-white,
+:root[data-ui-style='silk-pure'] .layout-section-fixed > .border-t.bg-white,
+:root.dark[data-ui-style='silk-pastel'] .layout-section-fixed > .border-t.dark\:bg-dark-800,
+:root.dark[data-ui-style='silk-pure'] .layout-section-fixed > .border-t.dark\:bg-dark-800 {
+  background: var(--silk-surface-card) !important;
+  border: 1px solid var(--silk-line) !important;
+  border-radius: var(--ui-tpl-radius-card, 16px) !important;
+  box-shadow: var(--silk-shadow-card) !important;
+}
+
+:root[data-ui-style='silk-pastel'] nav[aria-label='Pagination'],
+:root[data-ui-style='silk-pure'] nav[aria-label='Pagination'] {
+  gap: 4px;
+  box-shadow: none !important;
+}
+
+:root[data-ui-style='silk-pastel'] nav[aria-label='Pagination'] button,
+:root[data-ui-style='silk-pure'] nav[aria-label='Pagination'] button {
+  margin-left: 0 !important;
+  border-radius: var(--ui-tpl-radius-item, 10px) !important;
+  border-color: var(--silk-line) !important;
+  background: var(--silk-surface-control) !important;
+  color: var(--silk-ink) !important;
+}
+
+:root[data-ui-style='silk-pastel'] nav[aria-label='Pagination'] button:hover:not(:disabled),
+:root[data-ui-style='silk-pure'] nav[aria-label='Pagination'] button:hover:not(:disabled) {
+  background: var(--silk-surface-hover) !important;
+}
+
+:root[data-ui-style='silk-pastel'] nav[aria-label='Pagination'] button[aria-current='page'],
+:root[data-ui-style='silk-pure'] nav[aria-label='Pagination'] button[aria-current='page'] {
+  background: rgb(var(--color-primary-500) / 0.14) !important;
+  border-color: rgb(var(--color-primary-500) / 0.4) !important;
+  color: rgb(var(--color-primary-700)) !important;
+  font-weight: 600 !important;
+}
+
+:root.dark[data-ui-style='silk-pastel'] nav[aria-label='Pagination'] button[aria-current='page'],
+:root.dark[data-ui-style='silk-pure'] nav[aria-label='Pagination'] button[aria-current='page'] {
+  color: rgb(var(--color-primary-300)) !important;
+}
+
+:root[data-ui-btn='inverse'][data-ui-style='silk-pastel'] nav[aria-label='Pagination'] button[aria-current='page'],
+:root[data-ui-btn='inverse'][data-ui-style='silk-pure'] nav[aria-label='Pagination'] button[aria-current='page'] {
+  background: var(--silk-surface-inverse) !important;
+  border-color: var(--silk-surface-inverse) !important;
+  color: var(--silk-surface) !important;
+}
+
+/* ============================================================================
+ * Selects, Dropdowns & Inputs (Overrides Vue scoped styles on Select.vue)
+ * ============================================================================ */
+
+:root[data-ui-style='silk-pastel'] .select-trigger,
+:root[data-ui-style='silk-pure'] .select-trigger {
+  background-color: var(--silk-surface-control) !important;
+  border: 1px solid var(--silk-line) !important;
+  border-radius: var(--ui-tpl-radius-control, 14px) !important;
+  color: var(--silk-ink) !important;
+  box-shadow: none !important;
+}
+
+:root[data-ui-style='silk-pastel'] .select-trigger:hover,
+:root[data-ui-style='silk-pure'] .select-trigger:hover {
+  background-color: var(--silk-surface-hover) !important;
+  border-color: var(--silk-line-strong) !important;
+}
+
+:root[data-ui-style='silk-pastel'] .select-trigger-open,
+:root[data-ui-style='silk-pure'] .select-trigger-open,
+:root[data-ui-style='silk-pastel'] .select-trigger:focus,
+:root[data-ui-style='silk-pure'] .select-trigger:focus {
+  background-color: var(--silk-surface) !important;
+  border-color: rgb(var(--color-primary-500) / 0.55) !important;
+  box-shadow: 0 0 0 3px rgb(var(--color-primary-500) / 0.14) !important;
+}
+
+:root[data-ui-style='silk-pastel'] .select-dropdown-portal,
+:root[data-ui-style='silk-pure'] .select-dropdown-portal,
+:root[data-ui-style='silk-pastel'] .dropdown,
+:root[data-ui-style='silk-pure'] .dropdown {
+  background: var(--silk-gradient-modal) !important;
+  border: 1px solid var(--silk-line) !important;
+  border-radius: var(--ui-tpl-radius-card, 16px) !important;
+  box-shadow: var(--silk-shadow-modal) !important;
+}
+
+:root[data-ui-style='silk-pastel'] .select-dropdown-portal .select-options,
+:root[data-ui-style='silk-pure'] .select-dropdown-portal .select-options {
+  padding: 6px !important;
+}
+
+:root[data-ui-style='silk-pastel'] .select-dropdown-portal .select-option,
+:root[data-ui-style='silk-pure'] .select-dropdown-portal .select-option {
+  border-radius: var(--ui-tpl-radius-item, 10px) !important;
+  margin-bottom: 2px;
+}
+
+:root[data-ui-style='silk-pastel'] .select-dropdown-portal .select-option-selected,
+:root[data-ui-style='silk-pure'] .select-dropdown-portal .select-option-selected {
+  background: rgb(var(--color-primary-500) / 0.12) !important;
+  color: rgb(var(--color-primary-700)) !important;
+  font-weight: 600;
+}
+
+:root.dark[data-ui-style='silk-pastel'] .select-dropdown-portal .select-option-selected,
+:root.dark[data-ui-style='silk-pure'] .select-dropdown-portal .select-option-selected {
+  background: rgb(var(--color-primary-500) / 0.2) !important;
+  color: rgb(var(--color-primary-300)) !important;
+}
+
+/* Inputs */
 :root[data-ui-style='silk-pastel'] .input,
 :root[data-ui-style='silk-pure'] .input {
-  border-radius: var(--ui-tpl-radius-control, 14px);
-  border: 1px solid var(--silk-line);
-  background-color: var(--silk-surface-muted);
-  color: var(--silk-ink);
+  border-radius: var(--ui-tpl-radius-control, 14px) !important;
+  border: 1px solid var(--silk-line) !important;
+  background-color: var(--silk-surface-control) !important;
+  color: var(--silk-ink) !important;
   transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
 :root[data-ui-style='silk-pastel'] .input:focus,
 :root[data-ui-style='silk-pure'] .input:focus {
-  border-color: var(--silk-line-strong);
-  background-color: var(--silk-surface);
-  box-shadow: 0 0 0 3px rgb(var(--color-primary-500) / 0.14);
+  border-color: rgb(var(--color-primary-500) / 0.55) !important;
+  background-color: var(--silk-surface) !important;
+  box-shadow: 0 0 0 3px rgb(var(--color-primary-500) / 0.14) !important;
 }
 
-/* Buttons */
-:root[data-ui-radius] .btn {
-  border-radius: var(--ui-tpl-radius-control, 14px);
+/* ============================================================================
+ * Modals, Dialogs & Toasts
+ * ============================================================================ */
+
+:root[data-ui-style='silk-pastel'] .modal-overlay,
+:root[data-ui-style='silk-pure'] .modal-overlay,
+:root[data-ui-style='silk-pastel'] .dialog-overlay,
+:root[data-ui-style='silk-pure'] .dialog-overlay {
+  background-color: rgba(24, 20, 40, 0.34) !important;
+  backdrop-filter: blur(10px);
 }
+
+:root[data-ui-style='silk-pastel'] .modal-content,
+:root[data-ui-style='silk-pure'] .modal-content,
+:root[data-ui-style='silk-pastel'] .dialog-container,
+:root[data-ui-style='silk-pure'] .dialog-container {
+  background: var(--silk-gradient-modal) !important;
+  border: 1px solid var(--silk-line) !important;
+  border-radius: var(--ui-tpl-radius-modal, 28px) !important;
+  box-shadow: var(--silk-shadow-modal) !important;
+  overflow: hidden;
+}
+
+:root[data-ui-style='silk-pastel'] .modal-header,
+:root[data-ui-style='silk-pure'] .modal-header,
+:root[data-ui-style='silk-pastel'] .modal-footer,
+:root[data-ui-style='silk-pure'] .modal-footer,
+:root[data-ui-style='silk-pastel'] .dialog-header,
+:root[data-ui-style='silk-pure'] .dialog-header,
+:root[data-ui-style='silk-pastel'] .dialog-footer,
+:root[data-ui-style='silk-pure'] .dialog-footer {
+  border-color: var(--silk-line) !important;
+  background: transparent !important;
+}
+
+:root[data-ui-style='silk-pastel'] .toast,
+:root[data-ui-style='silk-pure'] .toast {
+  background: var(--silk-gradient-modal) !important;
+  border: 1px solid var(--silk-line);
+  border-radius: var(--ui-tpl-radius-card, 16px) !important;
+  box-shadow: var(--silk-shadow-modal) !important;
+}
+
+/* ============================================================================
+ * Buttons & Toolbar Utility Buttons
+ * ============================================================================ */
 
 :root[data-ui-btn='inverse'] .btn-primary {
   background-image: none !important;
@@ -240,26 +537,147 @@
 
 :root[data-ui-style='silk-pastel'] .btn-secondary,
 :root[data-ui-style='silk-pure'] .btn-secondary {
-  background-color: var(--silk-surface-muted);
-  border: 1px solid var(--silk-line);
-  color: var(--silk-ink);
-  box-shadow: none;
+  background-color: var(--silk-surface-control) !important;
+  border: 1px solid var(--silk-line) !important;
+  color: var(--silk-ink) !important;
+  box-shadow: none !important;
 }
 
 :root[data-ui-style='silk-pastel'] .btn-secondary:hover,
 :root[data-ui-style='silk-pure'] .btn-secondary:hover {
-  background-color: var(--silk-surface-hover);
+  background-color: var(--silk-surface-hover) !important;
+  border-color: var(--silk-line-strong) !important;
 }
 
-/* Settings tabs */
+/* Utility gray toolbar/chip buttons inside pages (e.g., OpsDashboard Refresh/Settings/Fullscreen/5min) */
+:root[data-ui-style='silk-pastel'] main button.bg-gray-100,
+:root[data-ui-style='silk-pure'] main button.bg-gray-100,
+:root[data-ui-style='silk-pastel'] main button.bg-gray-200,
+:root[data-ui-style='silk-pure'] main button.bg-gray-200 {
+  background-color: var(--silk-surface-control) !important;
+  border: 1px solid var(--silk-line) !important;
+  color: var(--silk-ink-secondary) !important;
+  border-radius: var(--ui-tpl-radius-item, 10px) !important;
+}
+
+:root[data-ui-style='silk-pastel'] main button.bg-gray-100:hover,
+:root[data-ui-style='silk-pure'] main button.bg-gray-100:hover,
+:root[data-ui-style='silk-pastel'] main button.bg-gray-200:hover,
+:root[data-ui-style='silk-pure'] main button.bg-gray-200:hover {
+  background-color: var(--silk-surface-hover) !important;
+  color: var(--silk-ink) !important;
+}
+
+/* ============================================================================
+ * Unify Hardcoded Blue Interactive Accents -> Active Theme Accent in Silk Modes
+ * (Covers OpsDashboard header icon, alert pill, 1min active chip, "明细" links)
+ * ============================================================================ */
+
+:root[data-ui-style='silk-pastel'] main .text-blue-500,
+:root[data-ui-style='silk-pure'] main .text-blue-500,
+:root[data-ui-style='silk-pastel'] main .text-blue-600,
+:root[data-ui-style='silk-pure'] main .text-blue-600,
+:root[data-ui-style='silk-pastel'] main .text-blue-700,
+:root[data-ui-style='silk-pure'] main .text-blue-700 {
+  color: rgb(var(--color-primary-600)) !important;
+}
+
+:root.dark[data-ui-style='silk-pastel'] main .text-blue-500,
+:root.dark[data-ui-style='silk-pure'] main .text-blue-500,
+:root.dark[data-ui-style='silk-pastel'] main .text-blue-600,
+:root.dark[data-ui-style='silk-pure'] main .text-blue-600,
+:root.dark[data-ui-style='silk-pastel'] main .dark\:text-blue-400,
+:root.dark[data-ui-style='silk-pure'] main .dark\:text-blue-400 {
+  color: rgb(var(--color-primary-400)) !important;
+}
+
+:root[data-ui-style='silk-pastel'] main .bg-blue-50,
+:root[data-ui-style='silk-pure'] main .bg-blue-50,
+:root[data-ui-style='silk-pastel'] main .bg-blue-100,
+:root[data-ui-style='silk-pure'] main .bg-blue-100 {
+  background-color: rgb(var(--color-primary-500) / 0.11) !important;
+  border-color: rgb(var(--color-primary-500) / 0.18) !important;
+}
+
+:root[data-ui-style='silk-pastel'] main button.bg-blue-100,
+:root[data-ui-style='silk-pure'] main button.bg-blue-100 {
+  border: 1px solid rgb(var(--color-primary-500) / 0.18) !important;
+  border-radius: var(--ui-tpl-radius-item, 10px) !important;
+}
+
+:root[data-ui-style='silk-pastel'] main button.bg-blue-100:hover,
+:root[data-ui-style='silk-pure'] main button.bg-blue-100:hover {
+  background-color: rgb(var(--color-primary-500) / 0.18) !important;
+}
+
+:root.dark[data-ui-style='silk-pastel'] main .bg-blue-50,
+:root.dark[data-ui-style='silk-pure'] main .bg-blue-50,
+:root.dark[data-ui-style='silk-pastel'] main .bg-blue-100,
+:root.dark[data-ui-style='silk-pure'] main .bg-blue-100 {
+  background-color: rgb(var(--color-primary-500) / 0.18) !important;
+}
+
+:root[data-ui-style='silk-pastel'] main .bg-blue-400,
+:root[data-ui-style='silk-pure'] main .bg-blue-400 {
+  background-color: rgb(var(--color-primary-400)) !important;
+}
+
+:root[data-ui-style='silk-pastel'] main .bg-blue-500,
+:root[data-ui-style='silk-pure'] main .bg-blue-500,
+:root[data-ui-style='silk-pastel'] main .bg-blue-600,
+:root[data-ui-style='silk-pure'] main .bg-blue-600 {
+  background-color: rgb(var(--color-primary-600)) !important;
+}
+
+:root[data-ui-style='silk-pastel'] main button.bg-blue-500,
+:root[data-ui-style='silk-pure'] main button.bg-blue-500,
+:root[data-ui-style='silk-pastel'] main button.bg-blue-600,
+:root[data-ui-style='silk-pure'] main button.bg-blue-600 {
+  border-radius: var(--ui-tpl-radius-item, 10px) !important;
+}
+
+:root[data-ui-btn='inverse'][data-ui-style='silk-pastel'] main button.bg-blue-500,
+:root[data-ui-btn='inverse'][data-ui-style='silk-pure'] main button.bg-blue-500,
+:root[data-ui-btn='inverse'][data-ui-style='silk-pastel'] main button.bg-blue-600,
+:root[data-ui-btn='inverse'][data-ui-style='silk-pure'] main button.bg-blue-600 {
+  background-color: var(--silk-surface-inverse) !important;
+  color: var(--silk-surface) !important;
+}
+
+/* ============================================================================
+ * Settings Tabs & Save Dock (Overrides scoped styles in SettingsView.vue)
+ * ============================================================================ */
+
+:root[data-ui-style='silk-pastel'] .settings-tabs-shell,
+:root[data-ui-style='silk-pure'] .settings-tabs-shell,
+:root[data-ui-style='silk-pastel'] .settings-save-dock,
+:root[data-ui-style='silk-pure'] .settings-save-dock {
+  background: color-mix(in srgb, var(--silk-surface) 82%, transparent) !important;
+  border: 1px solid var(--silk-line) !important;
+  box-shadow: var(--silk-shadow-card) !important;
+}
+
 :root[data-ui-style='silk-pastel'] .settings-tabs-shell,
 :root[data-ui-style='silk-pure'] .settings-tabs-shell {
-  background: color-mix(in srgb, var(--silk-surface) 78%, transparent);
-  border: 1px solid var(--silk-line);
-  border-radius: var(--ui-tpl-radius-card, 16px);
+  border-radius: var(--ui-tpl-radius-card, 18px) !important;
 }
 
-/* Auth / Login Hero Aura */
+:root[data-ui-style='silk-pastel'] .settings-tab-active,
+:root[data-ui-style='silk-pure'] .settings-tab-active {
+  background: var(--silk-surface) !important;
+  border-color: var(--silk-line) !important;
+  border-radius: var(--ui-tpl-radius-item, 12px) !important;
+}
+
+/* ============================================================================
+ * Badges & Auth / Home Hero Aura
+ * ============================================================================ */
+
+:root[data-ui-style='silk-pastel'] .badge,
+:root[data-ui-style='silk-pure'] .badge {
+  border: 1px solid var(--silk-line-subtle);
+}
+
 :root[data-ui-style='silk-pastel'] .ui-auth-bg,
 :root[data-ui-style='silk-pure'] .ui-auth-bg {
   background: var(--silk-hero-aura) !important;
