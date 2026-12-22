@@ -299,6 +299,9 @@ func (s *AuthService) FinalizeOAuthEmailAccount(
 	// snapshot user × platform quota（fail-open）
 	_ = s.snapshotPlatformQuotaDefaults(ctx, user.ID, &grantPlan)
 	s.bindOAuthAffiliate(ctx, user.ID, affiliateCode)
+	if s.reputationService != nil {
+		s.reputationService.ApplyRegister(ctx, user.ID)
+	}
 	return nil
 }
 

@@ -62,7 +62,8 @@ type GatewayHandler struct {
 	settingService             *service.SettingService
 	// openAIHandler 供账号池委派 OpenAI 网关链时复用其 cyber 会话封禁与事后记录
 	// （cyber_policy 只在该链标记，见 composite_pool_attempt_policy.go）。
-	openAIHandler *OpenAIGatewayHandler
+	openAIHandler     *OpenAIGatewayHandler
+	reputationService *service.ReputationService
 }
 
 // NewGatewayHandler creates a new GatewayHandler

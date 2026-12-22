@@ -72,6 +72,7 @@ func ProvideAuthService(
 	affiliateService *AffiliateService,
 	userPlatformQuotaRepo UserPlatformQuotaRepository,
 	mcpOAuthService *MCPOAuthService,
+	reputationService *ReputationService,
 ) *AuthService {
 	svc := NewAuthService(
 		entClient,
@@ -93,6 +94,7 @@ func ProvideAuthService(
 	if mcpOAuthService != nil {
 		svc.SetMCPGrantRevoker(mcpOAuthService)
 	}
+	svc.SetReputationService(reputationService)
 	return svc
 }
 
@@ -1014,7 +1016,34 @@ var ProviderSet = wire.NewSet(
 	ProvideUserPlatformQuotaUsageFlusher,
 	NewUsageBillingLaneCombiner,
 	ProvideUsageBillingRepository,
+	NewReputationService,
+	ProvideReputationWiring,
 )
+
+// ReputationWiring binds ReputationService onto existing services without altering their constructors.
+type ReputationWiring struct{}
+
+func ProvideReputationWiring(
+	reputationService *ReputationService,
+	adminService AdminService,
+	gatewayService *GatewayService,
+	openAIGatewayService *OpenAIGatewayService,
+	geminiCompatService *GeminiMessagesCompatService,
+	redeemService *RedeemService,
+	batchImageService *BatchImagePublicService,
+) *ReputationWiring {
+	if impl, ok := adminService.(*adminServiceImpl); ok {
+		impl.SetReputationService(reputationService)
+	}
+	gatewayService.SetReputationService(reputationService)
+	openAIGatewayService.SetReputationService(reputationService)
+	geminiCompatService.SetReputationService(reputationService)
+	redeemService.SetReputationService(reputationService)
+	if batchImageService != nil {
+		batchImageService.ReputationService = reputationService
+	}
+	return &ReputationWiring{}
+}
 
 // ProvideUsageBillingRepository 以按用户合并结算的通道作为各服务使用的计费仓储。
 func ProvideUsageBillingRepository(lanes *UsageBillingLaneCombiner) UsageBillingRepository {
@@ -1042,9 +1071,10 @@ func ProvideBalanceNotifyService(emailService *EmailService, settingRepo Setting
 }
 
 // ProvidePaymentService creates PaymentService and attaches notification email delivery.
-func ProvidePaymentService(entClient *dbent.Client, registry *payment.Registry, loadBalancer payment.LoadBalancer, redeemService *RedeemService, subscriptionSvc *SubscriptionService, configService *PaymentConfigService, userRepo UserRepository, groupRepo GroupRepository, affiliateService *AffiliateService, notificationEmailService *NotificationEmailService) *PaymentService {
+func ProvidePaymentService(entClient *dbent.Client, registry *payment.Registry, loadBalancer payment.LoadBalancer, redeemService *RedeemService, subscriptionSvc *SubscriptionService, configService *PaymentConfigService, userRepo UserRepository, groupRepo GroupRepository, affiliateService *AffiliateService, notificationEmailService *NotificationEmailService, reputationService *ReputationService) *PaymentService {
 	svc := NewPaymentService(entClient, registry, loadBalancer, redeemService, subscriptionSvc, configService, userRepo, groupRepo, affiliateService)
 	svc.SetNotificationEmailService(notificationEmailService)
+	svc.SetReputationService(reputationService)
 	return svc
 }
 

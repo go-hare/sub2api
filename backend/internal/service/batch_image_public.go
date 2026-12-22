@@ -93,6 +93,7 @@ type BatchImagePublicService struct {
 	BillingRepo       UsageBillingRepository
 	AuthCache         APIKeyAuthCacheInvalidator
 	Config            *config.Config
+	ReputationService *ReputationService
 }
 
 type BatchImagePricingSnapshot struct {
@@ -635,8 +636,11 @@ func (s *BatchImagePublicService) ListModels(ctx context.Context, owner BatchIma
 		if !ok || provider == nil {
 			continue
 		}
-		accounts, err := s.listCandidateAccounts(ctx, owner.GroupID, batchImageProviderPlatform(providerName))
+		accounts, err := s.listCandidateAccounts(ctx, owner.UserID, owner.GroupID, batchImageProviderPlatform(providerName))
 		if err != nil {
+			if errors.Is(err, ErrNoAvailableAccounts) {
+				continue
+			}
 			return nil, err
 		}
 		for i := range accounts {
@@ -944,8 +948,11 @@ func (s *BatchImagePublicService) selectProviderAndAccount(ctx context.Context, 
 		if !ok || provider == nil {
 			continue
 		}
-		accounts, err := s.listCandidateAccounts(ctx, owner.GroupID, batchImageProviderPlatform(providerName))
+		accounts, err := s.listCandidateAccounts(ctx, owner.UserID, owner.GroupID, batchImageProviderPlatform(providerName))
 		if err != nil {
+			if errors.Is(err, ErrNoAvailableAccounts) {
+				continue
+			}
 			return nil, nil, err
 		}
 		// 与普通账号调度一致：priority 数值越小越优先，同优先级按 ID 排序。
@@ -971,17 +978,28 @@ func (s *BatchImagePublicService) selectProviderAndAccount(ctx context.Context, 
 	return nil, nil, ErrBatchImageNoAccountAvailable
 }
 
-func (s *BatchImagePublicService) listCandidateAccounts(ctx context.Context, groupID *int64, platform string) ([]Account, error) {
+func (s *BatchImagePublicService) listCandidateAccounts(ctx context.Context, userID int64, groupID *int64, platform string) ([]Account, error) {
 	if s.AccountRepo == nil {
 		return nil, ErrBatchImageNoAccountAvailable
 	}
+	var (
+		accounts []Account
+		err      error
+	)
 	if groupID != nil && *groupID > 0 {
-		return s.AccountRepo.ListSchedulableByGroupIDAndPlatform(ctx, *groupID, platform)
+		accounts, err = s.AccountRepo.ListSchedulableByGroupIDAndPlatform(ctx, *groupID, platform)
+	} else if s.Config.SimpleModeGroupIsolationEnabled() {
+		accounts, err = s.AccountRepo.ListSchedulableUngroupedByPlatform(ctx, platform)
+	} else {
+		accounts, err = s.AccountRepo.ListSchedulableByPlatform(ctx, platform)
 	}
-	if s.Config.SimpleModeGroupIsolationEnabled() {
-		return s.AccountRepo.ListSchedulableUngroupedByPlatform(ctx, platform)
+	if err != nil {
+		return nil, err
 	}
-	return s.AccountRepo.ListSchedulableByPlatform(ctx, platform)
+	if s.ReputationService != nil && userID > 0 {
+		return s.ReputationService.FilterAccounts(ctx, userID, accounts)
+	}
+	return accounts, nil
 }
 
 func (s *BatchImagePublicService) ensureGroupAllowsBatchImage(ctx context.Context, groupID *int64) error {

@@ -38,6 +38,13 @@ type User struct {
 	Subscriptions []UserSubscription `json:"subscriptions,omitempty"`
 }
 
+// ReputationTier represents a user's resolved reputation tier in admin payloads.
+type ReputationTier struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Score int    `json:"score"`
+}
+
 // AdminUser 是管理员接口使用的 user DTO（包含敏感/内部字段）。
 // 注意：普通用户接口不得返回 notes 等管理员备注信息。
 type AdminUser struct {
@@ -50,7 +57,9 @@ type AdminUser struct {
 	GroupRates map[int64]float64 `json:"group_rates,omitempty"`
 	// RestrictPublicGroups 为 true 时，该用户仅可使用 allowed_groups 中列出的
 	// 公开分组。这是管理侧的权限开关，不下发给用户自身的接口。
-	RestrictPublicGroups bool `json:"restrict_public_groups"`
+	RestrictPublicGroups bool            `json:"restrict_public_groups"`
+	ReputationScore      *int            `json:"reputation_score,omitempty"`
+	ReputationTier       *ReputationTier `json:"reputation_tier,omitempty"`
 }
 
 type APIKey struct {

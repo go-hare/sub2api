@@ -87,6 +87,13 @@ type AuthService struct {
 	defaultSubAssigner    DefaultSubscriptionAssigner
 	userPlatformQuotaRepo UserPlatformQuotaRepository
 	mcpGrantRevoker       MCPGrantRevoker
+	reputationService     *ReputationService
+}
+
+func (s *AuthService) SetReputationService(svc *ReputationService) {
+	if s != nil {
+		s.reputationService = svc
+	}
 }
 
 type CaptchaProof struct {
@@ -1009,6 +1016,9 @@ func (s *AuthService) postAuthUserBootstrap(ctx context.Context, user *User, sig
 
 	if touchLogin {
 		s.touchUserLogin(ctx, user.ID)
+	}
+	if s.reputationService != nil {
+		s.reputationService.ApplyRegister(ctx, user.ID)
 	}
 }
 

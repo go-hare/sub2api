@@ -47,6 +47,7 @@ type OpenAIGatewayHandler struct {
 	errorPassthroughService    *service.ErrorPassthroughService
 	contentModerationService   *service.ContentModerationService
 	securityAuditCoordinator   *securityaudit.Coordinator
+	reputationService          *service.ReputationService
 	grokMediaEligibilityProber grokMediaEligibilityProber
 	opsService                 *service.OpsService
 	concurrencyHelper          *ConcurrencyHelper
@@ -3967,10 +3968,11 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 					if retryModModel == "" {
 						retryModModel = reqModel
 					}
-					if retryDecision := resetWSRetryAccountModeration(
+					if retryDecision := resetWSRetryAccountModerationWithReputation(
 						c,
 						reqLog,
 						h.contentModerationService,
+						h.reputationService,
 						apiKey,
 						subject,
 						service.ContentModerationProtocolOpenAIResponses,
@@ -5336,9 +5338,14 @@ func (h *OpenAIGatewayHandler) recordCyberPolicyIfMarked(c *gin.Context, apiKey 
 	recordProvider := mark.EffectiveProvider(accountPlatform)
 	recordAction := mark.EffectiveAction()
 	recordCategory := mark.EffectiveCategory()
+	reputationSvc := h.reputationService
+	scoreReputation := reputationSvc != nil && account != nil && userID > 0 && markReputationUpstreamSecurityScored(c)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
+		if scoreReputation {
+			reputationSvc.ApplyStrongSecurity(ctx, userID, requestID, account, recordCategory)
+		}
 		if cmSvc != nil {
 			cmSvc.RecordCyberPolicyEvent(ctx, service.CyberPolicyRecordInput{
 				LogOnly:         cyberLogOnly,
@@ -5404,7 +5411,8 @@ func (h *OpenAIGatewayHandler) recordOpenAISafetyIfMarked(c *gin.Context, apiKey
 	}
 	c.Set(openAISafetyRecordedKey, true)
 	cmSvc := h.contentModerationService
-	if cmSvc == nil {
+	reputationSvc := h.reputationService
+	if cmSvc == nil && reputationSvc == nil {
 		return
 	}
 	model = clientRequestedModel(c, model)
@@ -5448,10 +5456,16 @@ func (h *OpenAIGatewayHandler) recordOpenAISafetyIfMarked(c *gin.Context, apiKey
 	if account != nil {
 		in.Provider = account.Platform
 	}
+	scoreReputation := reputationSvc != nil && account != nil && in.UserID > 0 && markReputationUpstreamSecurityScored(c)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), imageSafetyRecordTimeout)
 		defer cancel()
-		cmSvc.RecordOpenAISafetyEvent(ctx, in)
+		if scoreReputation {
+			reputationSvc.ApplySafetyRefusal(ctx, in.UserID, requestID, account, mark.Category)
+		}
+		if cmSvc != nil {
+			cmSvc.RecordOpenAISafetyEvent(ctx, in)
+		}
 	}()
 }
 
@@ -5470,6 +5484,7 @@ func clearCyberPolicyAttemptState(c *gin.Context, resetRecorded bool) {
 	if resetRecorded {
 		c.Set(cyberPolicyRecordedKey, false)
 		c.Set(openAISafetyRecordedKey, false)
+		clearReputationUpstreamSecurityScored(c)
 	}
 }
 

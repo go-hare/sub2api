@@ -307,6 +307,19 @@
             <span class="text-sm text-gray-700 dark:text-gray-300">{{ value || '-' }}</span>
           </template>
 
+          <template #cell-reputation_score="{ row }">
+            <div v-if="row.reputation_score != null" class="flex items-center gap-1.5">
+              <span class="font-medium text-gray-900 dark:text-white">{{ row.reputation_score }}</span>
+              <span
+                v-if="row.reputation_tier?.name"
+                class="inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700 dark:bg-primary-900/30 dark:text-primary-300"
+              >
+                {{ row.reputation_tier.name }}
+              </span>
+            </div>
+            <span v-else class="text-sm text-gray-400">-</span>
+          </template>
+
           <template #cell-notes="{ value }">
             <div class="max-w-xs">
               <span
@@ -823,6 +836,9 @@ import PlatformCostCell from '@/components/user/PlatformCostCell.vue'
 import UserPlatformQuotaCell from '@/components/user/UserPlatformQuotaCell.vue'
 import UserCreateModal from '@/components/admin/user/UserCreateModal.vue'
 import UserEditModal from '@/components/admin/user/UserEditModal.vue'
+import { useReputationSettings } from '@/composables/useReputationSettings'
+
+const { enabled: reputationEnabled, load: loadReputationSettings } = useReputationSettings()
 import BulkEditUserModal from '@/components/admin/user/BulkEditUserModal.vue'
 import UserPlatformQuotaModal from '@/components/admin/user/UserPlatformQuotaModal.vue'
 import UserApiKeysModal from '@/components/admin/user/UserApiKeysModal.vue'
@@ -888,6 +904,7 @@ const allColumns = computed<Column[]>(() => [
   // Dynamic attribute columns
   ...attributeColumns.value,
   { key: 'role', label: t('admin.users.columns.role'), sortable: true },
+  ...(reputationEnabled.value ? [{ key: 'reputation_score', label: t('admin.reputation.userColumnLabel'), sortable: false }] : []),
   { key: 'groups', label: t('admin.users.columns.groups'), sortable: false },
   { key: 'subscriptions', label: t('admin.users.columns.subscriptions'), sortable: false },
   { key: 'balance', label: t('admin.users.columns.balance'), sortable: true },
@@ -1853,6 +1870,7 @@ const handleScroll = () => {
 }
 
 onMounted(async () => {
+  void loadReputationSettings()
   await loadAttributeDefinitions()
   loadSavedFilters()
   loadSavedColumns()

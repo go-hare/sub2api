@@ -3,8 +3,10 @@ package handler
 import (
 	"crypto/sha256"
 	"net/http"
+	"strconv"
 	"strings"
 
+	"github.com/Wei-Shaw/sub2api/internal/pkg/ctxkey"
 	"github.com/Wei-Shaw/sub2api/internal/securityaudit"
 	middleware2 "github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -15,6 +17,8 @@ import (
 const securityAuditCompletedContextKey = "sub2api.security_audit.completed"
 const securityAuditWSTurnContextKey = "sub2api.security_audit.ws_turn"
 const securityAuditWSDedupeContextKey = "sub2api.security_audit.ws_dedupe"
+const reputationContentAuditScoredKey = "sub2api.reputation.content_audit_scored"
+const reputationUpstreamSecurityScoredKey = "sub2api.reputation.upstream_security_scored"
 
 type securityAuditWSDedupeEntry struct {
 	stage    string
@@ -48,24 +52,83 @@ func (h *GatewayHandler) checkSecurityAudit(c *gin.Context, reqLog *zap.Logger, 
 	if h == nil {
 		return nil
 	}
-	return runSecurityAudit(c, reqLog, h.securityAuditCoordinator, h.contentModerationService, apiKey, subject, protocol, model, body, "http")
+	return runSecurityAuditWithReputation(c, reqLog, h.securityAuditCoordinator, h.contentModerationService, h.reputationService, apiKey, subject, protocol, model, body, "http")
 }
 
 func (h *OpenAIGatewayHandler) checkSecurityAudit(c *gin.Context, reqLog *zap.Logger, apiKey *service.APIKey, subject middleware2.AuthSubject, protocol, model string, body []byte) *securityaudit.Decision {
 	if h == nil {
 		return nil
 	}
-	return runSecurityAudit(c, reqLog, h.securityAuditCoordinator, h.contentModerationService, apiKey, subject, protocol, model, body, "http")
+	return runSecurityAuditWithReputation(c, reqLog, h.securityAuditCoordinator, h.contentModerationService, h.reputationService, apiKey, subject, protocol, model, body, "http")
 }
 
 func (h *OpenAIGatewayHandler) checkSecurityAuditStage(c *gin.Context, reqLog *zap.Logger, apiKey *service.APIKey, subject middleware2.AuthSubject, protocol, model string, body []byte, stage string) *securityaudit.Decision {
 	if h == nil {
 		return nil
 	}
-	return runSecurityAudit(c, reqLog, h.securityAuditCoordinator, h.contentModerationService, apiKey, subject, protocol, model, body, stage)
+	return runSecurityAuditWithReputation(c, reqLog, h.securityAuditCoordinator, h.contentModerationService, h.reputationService, apiKey, subject, protocol, model, body, stage)
+}
+
+func recordReputationContentBlock(c *gin.Context, reputationSvc *service.ReputationService, userID int64, decision *securityaudit.Decision, stage string) *securityaudit.Decision {
+	if reputationSvc == nil || decision == nil || decision.Kind != securityaudit.DecisionBlock || userID <= 0 || c == nil || c.Request == nil {
+		return decision
+	}
+	if !markReputationContentAuditScored(c, stage) {
+		return decision
+	}
+	requestID, _ := c.Request.Context().Value(ctxkey.RequestID).(string)
+	reputationSvc.ApplyContentAudit(c.Request.Context(), userID, requestID)
+	return decision
+}
+
+func markReputationContentAuditScored(c *gin.Context, stage string) bool {
+	if c == nil {
+		return false
+	}
+	scope := "http"
+	if isSecurityAuditWebSocketStage(stage) {
+		if turn, ok := securityAuditWSTurn(c); ok {
+			scope = "ws:" + strconv.Itoa(turn)
+		} else {
+			scope = "ws:" + strings.TrimSpace(stage)
+		}
+	}
+	scored, _ := c.Get(reputationContentAuditScoredKey)
+	set, _ := scored.(map[string]struct{})
+	if set == nil {
+		set = map[string]struct{}{}
+	}
+	if _, ok := set[scope]; ok {
+		return false
+	}
+	set[scope] = struct{}{}
+	c.Set(reputationContentAuditScoredKey, set)
+	return true
+}
+
+func markReputationUpstreamSecurityScored(c *gin.Context) bool {
+	if c == nil {
+		return false
+	}
+	if c.GetBool(reputationUpstreamSecurityScoredKey) {
+		return false
+	}
+	c.Set(reputationUpstreamSecurityScoredKey, true)
+	return true
+}
+
+func clearReputationUpstreamSecurityScored(c *gin.Context) {
+	if c == nil {
+		return
+	}
+	c.Set(reputationUpstreamSecurityScoredKey, false)
 }
 
 func runSecurityAudit(c *gin.Context, reqLog *zap.Logger, coordinator *securityaudit.Coordinator, legacy *service.ContentModerationService, apiKey *service.APIKey, subject middleware2.AuthSubject, protocol, model string, body []byte, stage string) *securityaudit.Decision {
+	return runSecurityAuditWithReputation(c, reqLog, coordinator, legacy, nil, apiKey, subject, protocol, model, body, stage)
+}
+
+func runSecurityAuditWithReputation(c *gin.Context, reqLog *zap.Logger, coordinator *securityaudit.Coordinator, legacy *service.ContentModerationService, reputationSvc *service.ReputationService, apiKey *service.APIKey, subject middleware2.AuthSubject, protocol, model string, body []byte, stage string) *securityaudit.Decision {
 	if c == nil || c.Request == nil {
 		return nil
 	}
@@ -79,7 +142,7 @@ func runSecurityAudit(c *gin.Context, reqLog *zap.Logger, coordinator *securitya
 	if strings.TrimSpace(stage) == "subsequent_turn" {
 		legacyInput.AccountID = boundAccountIDFromGinContext(c)
 	}
-	deferredLegacy := deferAccountModerationIfNeeded(c, reqLog, legacy, legacyInput)
+	deferredLegacy := deferAccountModerationIfNeeded(c, reqLog, legacy, reputationSvc, stage, legacyInput)
 	if coordinator == nil {
 		if deferredLegacy {
 			if cacheCompletion {
@@ -103,7 +166,7 @@ func runSecurityAudit(c *gin.Context, reqLog *zap.Logger, coordinator *securitya
 		if decision.AllowNextStage && cacheCompletion {
 			c.Set(securityAuditCompletedContextKey, true)
 		}
-		return &decision
+		return recordReputationContentBlock(c, reputationSvc, subject.UserID, &decision, stage)
 	}
 	request := buildSecurityAuditRequestFromLegacy(apiKey, legacyInput, body, stage)
 	request.AccountID = legacyInput.AccountID
@@ -127,7 +190,7 @@ func runSecurityAudit(c *gin.Context, reqLog *zap.Logger, coordinator *securitya
 				})
 			}
 			logSecurityAuditDone(reqLog, request, decision, false)
-			return &decision
+			return recordReputationContentBlock(c, reputationSvc, subject.UserID, &decision, stage)
 		}
 	}
 	logSecurityAuditStart(reqLog, request, len(body), false)
@@ -136,7 +199,7 @@ func runSecurityAudit(c *gin.Context, reqLog *zap.Logger, coordinator *securitya
 		c.Set(securityAuditCompletedContextKey, true)
 	}
 	logSecurityAuditDone(reqLog, request, decision, false)
-	return &decision
+	return recordReputationContentBlock(c, reputationSvc, subject.UserID, &decision, stage)
 }
 
 func logSecurityAuditStart(reqLog *zap.Logger, request securityaudit.Request, bodyBytes int, cached bool) {

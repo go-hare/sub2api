@@ -253,6 +253,8 @@ func (h *GatewayHandler) recordGatewayCyberPolicyIfMarked(
 	gwSvc := h.gatewayService
 	opsSvc := h.gatewayOpsService()
 	apiKeySvc := h.apiKeyService
+	reputationSvc := h.reputationService
+	scoreReputation := reputationSvc != nil && account != nil && userID > 0 && markReputationUpstreamSecurityScored(c)
 
 	promptExcerpt := service.ExtractPostModerationAuditText(
 		service.InferContentModerationProtocol(inboundEndpoint, requestBody),
@@ -265,6 +267,9 @@ func (h *GatewayHandler) recordGatewayCyberPolicyIfMarked(
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
+		if scoreReputation {
+			reputationSvc.ApplyStrongSecurity(ctx, userID, requestID, account, recordCategory)
+		}
 		if cmSvc != nil {
 			cmSvc.RecordCyberPolicyEvent(ctx, service.CyberPolicyRecordInput{
 				LogOnly:         cyberLogOnly,

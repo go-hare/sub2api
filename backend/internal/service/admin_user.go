@@ -157,6 +157,9 @@ func (s *adminServiceImpl) CreateUser(ctx context.Context, input *CreateUserInpu
 	}
 	s.assignDefaultSubscriptions(ctx, user.ID)
 	s.assignDefaultPlatformQuotas(ctx, user)
+	if s.reputationService != nil {
+		s.reputationService.ApplyRegister(ctx, user.ID)
+	}
 	return user, nil
 }
 

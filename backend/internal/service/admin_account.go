@@ -594,6 +594,12 @@ func (s *adminServiceImpl) CreateAccount(ctx context.Context, input *CreateAccou
 	if err := ValidateUpstreamRequestIDHeaderExtra(accountExtra); err != nil {
 		return nil, err
 	}
+	if s.reputationService != nil {
+		accountExtra, err = s.reputationService.NormalizeAccountExtraForCreate(ctx, accountExtra)
+		if err != nil {
+			return nil, err
+		}
+	}
 
 	// 绑定分组
 	groupIDs := input.GroupIDs
@@ -723,6 +729,12 @@ func (s *adminServiceImpl) UpdateAccount(ctx context.Context, id int64, input *U
 		}
 		if err := ValidateUpstreamRequestIDHeaderExtra(normalizedExtra); err != nil {
 			return nil, err
+		}
+		if s.reputationService != nil {
+			normalizedExtra, err = s.reputationService.NormalizeAccountExtraForUpdate(ctx, account.Extra, normalizedExtra)
+			if err != nil {
+				return nil, err
+			}
 		}
 	}
 	previousTierEndpoint := account.GetCredential("base_url")
@@ -1115,6 +1127,13 @@ func (s *adminServiceImpl) UpdateAccountExtra(ctx context.Context, id int64, upd
 	delete(updates, OllamaCloudUsageSnapshotExtraKey)
 	delete(updates, OpenCodeGoUsageAutoRefreshExtraKey)
 	delete(updates, OpenCodeGoUsageSnapshotExtraKey)
+	if s.reputationService != nil && len(updates) > 0 {
+		normalizedUpdates, err := s.reputationService.NormalizeAccountExtraForBulkUpdate(ctx, updates)
+		if err != nil {
+			return err
+		}
+		updates = normalizedUpdates
+	}
 	var loadedAccount *Account
 	loadAccount := func() (*Account, error) {
 		if loadedAccount != nil {
@@ -1193,6 +1212,13 @@ func (s *adminServiceImpl) BulkUpdateAccounts(ctx context.Context, input *BulkUp
 	delete(input.Extra, OllamaCloudUsageSnapshotExtraKey)
 	delete(input.Extra, OpenCodeGoUsageAutoRefreshExtraKey)
 	delete(input.Extra, OpenCodeGoUsageSnapshotExtraKey)
+	if s.reputationService != nil && len(input.Extra) > 0 {
+		normalizedBulkExtra, err := s.reputationService.NormalizeAccountExtraForBulkUpdate(ctx, input.Extra)
+		if err != nil {
+			return nil, err
+		}
+		input.Extra = normalizedBulkExtra
+	}
 
 	if len(input.AccountIDs) == 0 && input.Filters != nil {
 		accountIDs, err := s.resolveBulkUpdateTargetIDs(ctx, input.Filters)

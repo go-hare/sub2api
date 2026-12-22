@@ -99,6 +99,9 @@ func RegisterAdminRoutes(
 		// 用户属性管理
 		registerUserAttributeRoutes(admin, h)
 
+		// 用户信誉分路由
+		registerReputationRoutes(admin, h)
+
 		// 错误透传规则管理
 		registerErrorPassthroughRoutes(admin, h)
 
@@ -846,6 +849,19 @@ func registerAffiliateRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 			users.PUT("/:user_id", h.Admin.Affiliate.UpdateUserSettings)
 			users.DELETE("/:user_id", h.Admin.Affiliate.ClearUserSettings)
 		}
+	}
+}
+
+func registerReputationRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
+	if h == nil || h.Admin == nil || h.Admin.Reputation == nil {
+		return
+	}
+	rep := admin.Group("/reputation")
+	{
+		rep.GET("/settings", h.Admin.Reputation.GetSettings)
+		rep.PUT("/settings", h.Admin.Reputation.UpdateSettings)
+		rep.PUT("/users/:id", h.Admin.Reputation.UpdateUserScore)
+		rep.GET("/logs", h.Admin.Reputation.ListLogs)
 	}
 }
 

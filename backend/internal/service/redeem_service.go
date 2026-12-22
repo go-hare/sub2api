@@ -37,12 +37,22 @@ const (
 )
 
 type ctxKeySkipRedeemAffiliate struct{}
+type ctxKeySkipRedeemReputation struct{}
 
 // ContextSkipRedeemAffiliate returns a context that suppresses the redeem-level
 // affiliate rebate. Used by payment fulfillment which handles rebate separately
 // via applyAffiliateRebateForOrder (with audit-log deduplication).
 func ContextSkipRedeemAffiliate(ctx context.Context) context.Context {
 	return context.WithValue(ctx, ctxKeySkipRedeemAffiliate{}, true)
+}
+
+func contextSkipRedeemReputation(ctx context.Context) context.Context {
+	return context.WithValue(ctx, ctxKeySkipRedeemReputation{}, true)
+}
+
+func skipRedeemReputation(ctx context.Context) bool {
+	v, _ := ctx.Value(ctxKeySkipRedeemReputation{}).(bool)
+	return v
 }
 
 // RedeemCache defines cache operations for redeem service
@@ -148,6 +158,13 @@ type RedeemService struct {
 	entClient            *dbent.Client
 	authCacheInvalidator APIKeyAuthCacheInvalidator
 	affiliateService     *AffiliateService
+	reputationService    *ReputationService
+}
+
+func (s *RedeemService) SetReputationService(svc *ReputationService) {
+	if s != nil {
+		s.reputationService = svc
+	}
 }
 
 // NewRedeemService 创建兑换码服务实例
@@ -400,7 +417,7 @@ func (s *RedeemService) Redeem(ctx context.Context, userID int64, code string) (
 // redeem failure counter. All code validation and transactional updates remain
 // identical to the public redemption path.
 func (s *RedeemService) redeemForPaymentFulfillment(ctx context.Context, userID int64, code string) (*RedeemCode, error) {
-	return s.redeem(ContextSkipRedeemAffiliate(ctx), userID, code, bypassRedeemRateLimit)
+	return s.redeem(contextSkipRedeemReputation(ContextSkipRedeemAffiliate(ctx)), userID, code, bypassRedeemRateLimit)
 }
 
 // RedeemForAdminFulfillment is restricted to trusted admin fulfillment.
@@ -552,6 +569,9 @@ func (s *RedeemService) redeem(ctx context.Context, userID int64, code string, r
 	// 余额类正数兑换码触发邀请返利（best-effort，失败不影响兑换结果）
 	if redeemCode.Type == RedeemTypeBalance && redeemCode.Value > 0 {
 		s.tryAccrueAffiliateRebateForRedeem(ctx, userID, redeemCode.Value)
+		if s.reputationService != nil && !skipRedeemReputation(ctx) {
+			s.reputationService.ApplyRedeemBalance(ctx, userID, redeemCode.Value, redeemCode.Code)
+		}
 	}
 
 	// 重新获取更新后的兑换码

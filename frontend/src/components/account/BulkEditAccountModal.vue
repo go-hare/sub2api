@@ -988,6 +988,16 @@
         </div>
       </div>
 
+      <!-- Reputation Routing -->
+      <AccountReputationFields
+        mode="bulk"
+        :show-when-disabled="true"
+        v-model:tier-id="bulkReputationTierId"
+        v-model:score-enabled="bulkReputationScoreEnabled"
+        v-model:enable-tier="enableReputationTier"
+        v-model:enable-score="enableReputationScore"
+      />
+
       <!-- OpenAI OAuth WS mode -->
       <div v-if="allOpenAIOAuth" class="border-t border-gray-200 pt-4 dark:border-dark-600">
         <div class="mb-3 flex items-center justify-between">
@@ -1672,6 +1682,8 @@ import {
   getPresetMappingsByPlatform
 } from '@/composables/useModelWhitelist'
 import HeaderOverrideEditor from '@/components/account/HeaderOverrideEditor.vue'
+import AccountReputationFields from '@/components/account/AccountReputationFields.vue'
+import { useReputationSettings } from '@/composables/useReputationSettings'
 import {
   buildHeaderOverridesObject,
   isHeaderOverrideCapable,
@@ -2421,6 +2433,15 @@ const buildUpdatePayload = (): Record<string, unknown> | null => {
     umqExtra.user_msg_queue_enabled = false  // 清理旧字段（JSONB merge）
   }
 
+  if (enableReputationTier.value && bulkReputationTierId.value.trim()) {
+    const repExtra = ensureExtra()
+    repExtra.reputation_tier_id = bulkReputationTierId.value.trim()
+  }
+  if (enableReputationScore.value) {
+    const repExtra = ensureExtra()
+    repExtra.reputation_score_enabled = bulkReputationScoreEnabled.value
+  }
+
   if (credentialsChanged) {
     updates.credentials = credentials
   }
@@ -2429,6 +2450,11 @@ const buildUpdatePayload = (): Record<string, unknown> | null => {
 }
 
 const mixedChannelConfirmed = ref(false)
+const { defaultTierId: defaultReputationTierId, load: loadReputationSettings } = useReputationSettings()
+const enableReputationTier = ref(false)
+const enableReputationScore = ref(false)
+const bulkReputationTierId = ref('')
+const bulkReputationScoreEnabled = ref<boolean | null>(null)
 
 // 是否需要预检查：改了分组 + 全是单一的 antigravity 或 anthropic 平台
 // 多平台混合的情况由 submitBulkUpdate 的 409 catch 兜底
@@ -2505,7 +2531,14 @@ const handleSubmit = async () => {
     enableOpenAICompactMode.value ||
     enableOpenAICompactModelMapping.value ||
     enableRpmLimit.value ||
-    userMsgQueueMode.value !== null
+    userMsgQueueMode.value !== null ||
+    enableReputationTier.value ||
+    enableReputationScore.value
+
+  if (enableReputationTier.value && !bulkReputationTierId.value.trim()) {
+    appStore.showError(t('admin.reputation.tierRequiredOnBulk'))
+    return
+  }
 
   if (!hasAnyFieldEnabled) {
     appStore.showError(t('admin.accounts.bulkEdit.noFieldsSelected'))
@@ -2630,6 +2663,13 @@ const handleMixedChannelCancel = () => {
 watch(
   () => props.show,
   (newShow) => {
+    if (newShow) {
+      void loadReputationSettings().then(() => {
+        if (!bulkReputationTierId.value && defaultReputationTierId.value) {
+          bulkReputationTierId.value = defaultReputationTierId.value
+        }
+      })
+    }
     if (!newShow) {
       // Reset all enable flags
       enableBaseUrl.value = false
@@ -2702,6 +2742,10 @@ watch(
       bulkRpmStrategy.value = 'tiered'
       bulkRpmStickyBuffer.value = null
       userMsgQueueMode.value = null
+      enableReputationTier.value = false
+      enableReputationScore.value = false
+      bulkReputationTierId.value = defaultReputationTierId.value
+      bulkReputationScoreEnabled.value = null
 
       // Reset mixed channel warning state
       showMixedChannelWarning.value = false

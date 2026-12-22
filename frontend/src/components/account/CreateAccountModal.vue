@@ -81,6 +81,13 @@
         <p class="input-hint">{{ t('admin.accounts.notesHint') }}</p>
       </div>
 
+      <AccountReputationFields
+        mode="single"
+        :account-type="form.type"
+        v-model:tier-id="reputationTierId"
+        v-model:score-enabled="reputationScoreEnabled"
+      />
+
       <!-- Platform Selection - Segmented Control Style -->
       <div>
         <label class="input-label">{{ t('admin.accounts.platform') }}</label>
@@ -4394,6 +4401,8 @@ import {
 import { adminAPI } from '@/api/admin'
 import { SCHEDULING_THRESHOLD_PLATFORMS } from '@/api/admin/settings'
 import { useQuotaNotifyState } from '@/composables/useQuotaNotifyState'
+import { useReputationSettings } from '@/composables/useReputationSettings'
+import AccountReputationFields from '@/components/account/AccountReputationFields.vue'
 import {
   useAccountOAuth,
   type AddMethod,
@@ -4527,10 +4536,39 @@ const oauthStepTitle = computed(() => {
 // Platform-specific hints for API Key type
 // 上游ID：直接上游声明请求标识的响应头名，留空不记录。
 const upstreamRequestIdHeader = ref('')
+const { enabled: reputationEnabled, defaultTierId: defaultReputationTierId, load: loadReputationSettings } = useReputationSettings()
+const reputationTierId = ref('')
+const reputationScoreEnabled = ref<boolean | null>(null)
+watch(
+  [() => props.show, defaultReputationTierId],
+  ([show, defaultTier]) => {
+    if (show) {
+      void loadReputationSettings()
+      if (!reputationTierId.value && defaultTier) {
+        reputationTierId.value = defaultTier
+      }
+    }
+  },
+  { immediate: true }
+)
 const withUpstreamRequestIdHeader = <T extends Record<string, unknown> | undefined>(extra: T): T | Record<string, unknown> => {
   const name = upstreamRequestIdHeader.value.trim()
-  if (!name) return extra
-  return { ...(extra || {}), upstream_request_id_header: name }
+  const addReputation = reputationEnabled.value
+  if (!name && !addReputation) return extra
+  const merged: Record<string, unknown> = { ...(extra || {}) }
+  if (name) {
+    merged.upstream_request_id_header = name
+  }
+  if (addReputation) {
+    const tier = reputationTierId.value.trim() || defaultReputationTierId.value
+    if (tier) {
+      merged.reputation_tier_id = tier
+    }
+    if (reputationScoreEnabled.value !== null) {
+      merged.reputation_score_enabled = reputationScoreEnabled.value
+    }
+  }
+  return merged
 }
 
 const baseUrlHint = computed(() => {
@@ -6026,6 +6064,8 @@ const resetForm = () => {
   apiKeyBaseUrl.value = 'https://api.anthropic.com'
   apiKeyValue.value = ''
   upstreamRequestIdHeader.value = ''
+  reputationTierId.value = defaultReputationTierId.value
+  reputationScoreEnabled.value = null
   upstreamBillingAutoProbeEnabled.value = true
   upstreamGroupSyncEnabled.value = false
   createSchedulingThresholdOverrideEnabled.value = false
@@ -6797,7 +6837,7 @@ const createAccountAndFinish = async (
     platform,
     type,
     credentials,
-    extra: finalExtra,
+    extra: withUpstreamRequestIdHeader(finalExtra),
     proxy_id: form.proxy_id,
     concurrency: form.concurrency,
     load_factor: form.load_factor ?? undefined,

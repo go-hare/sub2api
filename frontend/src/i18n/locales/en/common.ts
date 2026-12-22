@@ -212,6 +212,7 @@ export default {
     riskControl: 'Risk Control',
     securityAudit: 'Security Audit',
     contentModeration: 'Content Moderation',
+    reputation: 'Reputation Routing',
     promptAudit: 'Prompt Audit',
     auditLogs: 'Audit Logs',
   },

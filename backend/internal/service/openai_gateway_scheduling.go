@@ -15,11 +15,40 @@ import (
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/domain"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/ctxkey"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/openai"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/xai"
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
 )
+
+func (s *OpenAIGatewayService) SetReputationService(svc *ReputationService) {
+	if s != nil {
+		s.reputationService = svc
+	}
+}
+
+func (s *OpenAIGatewayService) filterAccountsByReputation(ctx context.Context, accounts []Account) ([]Account, error) {
+	if s == nil || s.reputationService == nil {
+		return accounts, nil
+	}
+	userID, _ := ctx.Value(ctxkey.UserID).(int64)
+	if userID <= 0 {
+		return accounts, nil
+	}
+	return s.reputationService.FilterAccounts(ctx, userID, accounts)
+}
+
+func (s *OpenAIGatewayService) isAccountAllowedByReputation(ctx context.Context, account *Account) bool {
+	if s == nil || s.reputationService == nil {
+		return true
+	}
+	userID, _ := ctx.Value(ctxkey.UserID).(int64)
+	if userID <= 0 {
+		return true
+	}
+	return s.reputationService.IsAccountAllowed(ctx, userID, account)
+}
 
 const (
 	openCodeSessionAffinityHeader = "X-Session-Affinity"
@@ -1627,10 +1656,19 @@ func (s *OpenAIGatewayService) selectAccountWithLoadAwareness(ctx context.Contex
 }
 
 func (s *OpenAIGatewayService) listSchedulableAccounts(ctx context.Context, groupID *int64, platform string) ([]Account, error) {
+	var (
+		accounts []Account
+		err      error
+	)
 	if openAICompositePoolActive(ctx) {
-		return s.listSchedulableAccountsForCompositePool(ctx, groupID, CompositeCandidatePlatformsFromContext(ctx))
+		accounts, err = s.listSchedulableAccountsForCompositePool(ctx, groupID, CompositeCandidatePlatformsFromContext(ctx))
+	} else {
+		accounts, err = s.listSchedulableAccountsSinglePlatform(ctx, groupID, platform)
 	}
-	return s.listSchedulableAccountsSinglePlatform(ctx, groupID, platform)
+	if err != nil {
+		return accounts, err
+	}
+	return s.filterAccountsByReputation(ctx, accounts)
 }
 
 // listSchedulableAccountsForCompositePool 逐候选 platform 读取既有单平台桶并把
@@ -1796,6 +1834,9 @@ func (s *OpenAIGatewayService) recheckSelectedOpenAIAccountFromDBBeforeProfit(ct
 		if s.isOpenAIProxyStreamQuarantined(ctx, account) {
 			return nil
 		}
+		if !s.isAccountAllowedByReputation(ctx, account) {
+			return nil
+		}
 		return account
 	}
 
@@ -1822,6 +1863,9 @@ func (s *OpenAIGatewayService) recheckSelectedOpenAIAccountFromDBBeforeProfit(ct
 		return nil
 	}
 	if s.isOpenAIProxyStreamQuarantined(ctx, latest) {
+		return nil
+	}
+	if !s.isAccountAllowedByReputation(ctx, latest) {
 		return nil
 	}
 	return latest
@@ -1855,6 +1899,9 @@ func (s *OpenAIGatewayService) getSchedulableAccount(ctx context.Context, accoun
 		if gated := s.filterGrokFreeQuotaAccountsForOpenAI(ctx, []Account{*account}); len(gated) == 0 {
 			return nil, nil
 		}
+	}
+	if !s.isAccountAllowedByReputation(ctx, account) {
+		return nil, nil
 	}
 	return account, nil
 }

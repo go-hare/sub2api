@@ -17,6 +17,8 @@ const pendingAccountModerationContextKey = "sub2api.content_moderation.pending_a
 type pendingAccountModeration struct {
 	mu             sync.Mutex
 	svc            *service.ContentModerationService
+	reputationSvc  *service.ReputationService
+	stage          string
 	reqLog         *zap.Logger
 	input          service.ContentModerationCheckInput
 	checkedNonExcl bool
@@ -50,6 +52,8 @@ func deferAccountModerationIfNeeded(
 	c *gin.Context,
 	reqLog *zap.Logger,
 	svc *service.ContentModerationService,
+	reputationSvc *service.ReputationService,
+	stage string,
 	input service.ContentModerationCheckInput,
 ) bool {
 	if c == nil || c.Request == nil || svc == nil || input.AccountID > 0 {
@@ -66,9 +70,11 @@ func deferAccountModerationIfNeeded(
 	// 复制切片以防止调用方（如异步生图提交阶段）清空外层缓冲引用。
 	clonedInput.Body = append([]byte(nil), input.Body...)
 	c.Set(pendingAccountModerationContextKey, &pendingAccountModeration{
-		svc:    svc,
-		reqLog: reqLog,
-		input:  clonedInput,
+		svc:           svc,
+		reputationSvc: reputationSvc,
+		stage:         stage,
+		reqLog:        reqLog,
+		input:         clonedInput,
 	})
 	return true
 }
@@ -79,6 +85,20 @@ func resetWSRetryAccountModeration(
 	c *gin.Context,
 	reqLog *zap.Logger,
 	svc *service.ContentModerationService,
+	apiKey *service.APIKey,
+	subject middleware2.AuthSubject,
+	protocol string,
+	model string,
+	payload []byte,
+) *securityaudit.Decision {
+	return resetWSRetryAccountModerationWithReputation(c, reqLog, svc, nil, apiKey, subject, protocol, model, payload)
+}
+
+func resetWSRetryAccountModerationWithReputation(
+	c *gin.Context,
+	reqLog *zap.Logger,
+	svc *service.ContentModerationService,
+	reputationSvc *service.ReputationService,
 	apiKey *service.APIKey,
 	subject middleware2.AuthSubject,
 	protocol string,
@@ -101,14 +121,14 @@ func resetWSRetryAccountModeration(
 		input.Model = trimmedModel
 	}
 	input.AccountID = 0
-	if deferAccountModerationIfNeeded(c, reqLog, svc, input) {
+	if deferAccountModerationIfNeeded(c, reqLog, svc, reputationSvc, "first_turn", input) {
 		return nil
 	}
 	legacyDecision := runContentModerationWithInput(c.Request.Context(), reqLog, svc, input)
 	if legacyDecision == nil || !legacyDecision.Blocked {
 		return nil
 	}
-	return &securityaudit.Decision{
+	decision := &securityaudit.Decision{
 		Kind:           securityaudit.DecisionBlock,
 		HTTPStatus:     contentModerationStatus(legacyDecision),
 		ErrorCode:      "content_policy_violation",
@@ -124,6 +144,7 @@ func resetWSRetryAccountModeration(
 			Action:     legacyDecision.Action,
 		},
 	}
+	return recordReputationContentBlock(c, reputationSvc, subject.UserID, decision, "first_turn")
 }
 
 func checkSelectedAccountModeration(c *gin.Context, accountID int64) *securityaudit.Decision {
@@ -179,6 +200,7 @@ func checkSelectedAccountModeration(c *gin.Context, accountID int64) *securityau
 		decision.ErrorCode = "content_policy_violation"
 		decision.ClientMessage = legacyDecision.Message
 		decision.AllowNextStage = false
+		recordReputationContentBlock(c, pending.reputationSvc, checkInput.UserID, &decision, pending.stage)
 	}
 	pending.cachedDecision = &decision
 	if !decision.AllowNextStage {

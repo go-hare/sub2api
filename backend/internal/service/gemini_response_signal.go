@@ -2,13 +2,40 @@ package service
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
+	"github.com/Wei-Shaw/sub2api/internal/pkg/ctxkey"
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
 )
+
+const geminiReputationSafetyScoredKey = "sub2api.reputation.upstream_security_scored"
+
+func isGeminiSafetyBlockReason(kind geminiResponseSignalKind, reason string) bool {
+	upper := strings.ToUpper(strings.TrimSpace(reason))
+	switch kind {
+	case geminiSignalPromptBlocked:
+		switch upper {
+		case "", "BLOCK_REASON_UNSPECIFIED", "INVALID_REQUEST", "INVALID_REQUEST_ERROR", "INVALID_ARGUMENT", "CANCELLED":
+			return false
+		default:
+			return true
+		}
+	case geminiSignalContentFilter:
+		switch upper {
+		case "SAFETY", "PROHIBITED_CONTENT", "IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT", "BLOCKLIST", "CONTENT_FILTER", "SPII":
+			return true
+		default:
+			return false
+		}
+	default:
+		return false
+	}
+}
 
 // geminiResponseSignalKind 区分 Gemini 2xx 响应事件里携带的带内信号。
 // 这些信号都承载在 HTTP 2xx 之上，客户端字节原样透传，只影响 ops 记录。
@@ -335,6 +362,22 @@ func (s *GeminiMessagesCompatService) markGeminiResponseSignal(c *gin.Context, a
 			RequestScoped:  true,
 			NonStream:      !stream,
 		})
+		if s != nil && s.reputationService != nil && account != nil && c.Request != nil && isGeminiSafetyBlockReason(sig.Kind, sig.Reason) {
+			if !c.GetBool(geminiReputationSafetyScoredKey) {
+				if userID, _ := c.Request.Context().Value(ctxkey.UserID).(int64); userID > 0 {
+					c.Set(geminiReputationSafetyScoredKey, true)
+					requestID, _ := c.Request.Context().Value(ctxkey.RequestID).(string)
+					repSvc := s.reputationService
+					accCopy := *account
+					reason := sig.Reason
+					go func() {
+						scoreCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+						defer cancel()
+						repSvc.ApplySafetyRefusal(scoreCtx, userID, requestID, &accCopy, reason)
+					}()
+				}
+			}
+		}
 		return
 	}
 

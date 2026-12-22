@@ -66,6 +66,36 @@
         />
         <p class="input-hint">{{ t('admin.users.form.rpmLimitHint') }}</p>
       </div>
+      <div v-if="reputationEnabled" class="space-y-3 rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-dark-600 dark:bg-dark-800/60">
+        <div>
+          <div class="flex items-center justify-between">
+            <label class="input-label mb-1">{{ t('admin.reputation.userEditScoreLabel') }}</label>
+            <span
+              v-if="previewReputationTier"
+              class="inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700 dark:bg-primary-900/30 dark:text-primary-300"
+            >
+              {{ previewReputationTier.name }} (≥ {{ previewReputationTier.score }})
+            </span>
+          </div>
+          <input
+            v-model.number="reputationScore"
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            class="input"
+          />
+        </div>
+        <div>
+          <label class="input-label">{{ t('admin.reputation.userEditReasonLabel') }}</label>
+          <input
+            v-model="reputationReason"
+            type="text"
+            class="input"
+            :placeholder="t('admin.reputation.userEditReasonPlaceholder')"
+          />
+        </div>
+      </div>
       <UserAttributeForm v-model="form.customAttributes" :user-id="user?.id" />
     </form>
     <template #footer>
@@ -95,12 +125,22 @@ import UserAttributeForm from '@/components/user/UserAttributeForm.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { useStepUp, isStepUpBlocked, isStepUpCancelled, stepUpBlockReason } from '@/composables/useStepUp'
 import TotpStepUpDialog from '@/components/auth/TotpStepUpDialog.vue'
+import { floorReputationTier, useReputationSettings } from '@/composables/useReputationSettings'
 
 const props = defineProps<{ show: boolean, user: AdminUser | null }>()
 const emit = defineEmits(['close', 'success'])
 const { t } = useI18n(); const appStore = useAppStore(); const { copyToClipboard } = useClipboard()
 
 const submitting = ref(false); const passwordCopied = ref(false)
+const { enabled: reputationEnabled, tiers: reputationTiers, initialScore: reputationInitialScore, load: loadReputationSettings } = useReputationSettings()
+const reputationScore = ref<number | string>(60)
+const originalReputationScore = ref<number>(60)
+const reputationReason = ref('')
+const previewReputationTier = computed(() =>
+  typeof reputationScore.value === 'number' && Number.isFinite(reputationScore.value)
+    ? floorReputationTier(reputationTiers.value, reputationScore.value)
+    : null
+)
 const roleOptions = computed(() => [
   { value: 'user', label: t('admin.users.roles.user') },
   { value: 'admin', label: t('admin.users.roles.admin') }
@@ -120,6 +160,11 @@ watch(() => props.user, (u) => {
   if (u) {
     Object.assign(form, { email: u.email, password: '', username: u.username || '', notes: u.notes || '', role: u.role || 'user', concurrency: u.concurrency, rpm_limit: u.rpm_limit ?? 0, customAttributes: {} })
     passwordCopied.value = false
+    const score = typeof u.reputation_score === 'number' ? u.reputation_score : reputationInitialScore.value
+    reputationScore.value = score
+    originalReputationScore.value = score
+    reputationReason.value = ''
+    void loadReputationSettings()
   }
 }, { immediate: true })
 
@@ -146,6 +191,16 @@ const handleUpdateUser = async () => {
     appStore.showError(t('admin.users.concurrencyNonNegative'))
     return
   }
+  const isReputationDirty =
+    reputationEnabled.value &&
+    (reputationScore.value !== originalReputationScore.value || reputationReason.value.trim() !== '')
+  if (isReputationDirty) {
+    const rawScore = reputationScore.value
+    if (typeof rawScore !== 'number' || !Number.isInteger(rawScore) || rawScore < 0 || rawScore > 100) {
+      appStore.showError(t('admin.reputation.invalidScoreInput'))
+      return
+    }
+  }
   const userId = props.user.id
   submitting.value = true
   try {
@@ -154,6 +209,12 @@ const handleUpdateUser = async () => {
     // 提升为管理员属敏感操作：后端返回 STEP_UP_REQUIRED 时弹 TOTP 验证并重试
     await stepUp.run(() => adminAPI.users.update(userId, data))
     if (Object.keys(form.customAttributes).length > 0) await adminAPI.userAttributes.updateUserAttributeValues(userId, form.customAttributes)
+    if (isReputationDirty) {
+      await adminAPI.reputation.updateUserScore(userId, {
+        score: reputationScore.value as number,
+        reason: reputationReason.value.trim()
+      })
+    }
     appStore.showSuccess(t('admin.users.userUpdated'))
     emit('success'); emit('close')
   } catch (e: any) {

@@ -679,6 +679,10 @@ func (s *OpenAIGatewayService) resolveAccountByPreviousResponseIDForCapability(
 			dropTransient()
 			return 0, nil, "", nil
 		}
+		if !s.isAccountAllowedByReputation(ctx, latest) {
+			dropTransient()
+			return 0, nil, "", nil
+		}
 		account = latest
 	}
 	if requireCompact && openAICompactSupportTier(account) == 0 {

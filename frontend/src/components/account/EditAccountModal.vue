@@ -40,6 +40,13 @@
         <p class="input-hint">{{ t('admin.accounts.notesHint') }}</p>
       </div>
 
+      <AccountReputationFields
+        mode="single"
+        :account-type="account.type"
+        v-model:tier-id="reputationTierId"
+        v-model:score-enabled="reputationScoreEnabled"
+      />
+
       <!-- API Key fields (only for apikey type) -->
       <div v-if="account.type === 'apikey'" class="space-y-4">
         <div v-if="!isCNApiKeyAccount || editApiProtocol !== 'adaptive'">
@@ -3593,6 +3600,8 @@ import { useAppStore } from '@/stores/app'
 import { adminAPI } from '@/api/admin'
 import { SCHEDULING_THRESHOLD_PLATFORMS } from '@/api/admin/settings'
 import { useQuotaNotifyState } from '@/composables/useQuotaNotifyState'
+import { useReputationSettings } from '@/composables/useReputationSettings'
+import AccountReputationFields from '@/components/account/AccountReputationFields.vue'
 import type {
   Account,
   Proxy,
@@ -4330,6 +4339,9 @@ const upstreamBillingRateSyncEnabled = ref(false)
 const mixedScheduling = ref(false) // For antigravity accounts: enable mixed scheduling
 // 上游ID：直接上游声明请求标识的响应头名，留空不记录。
 const upstreamRequestIdHeader = ref('')
+const { enabled: reputationEnabled, load: loadReputationSettings } = useReputationSettings()
+const reputationTierId = ref('')
+const reputationScoreEnabled = ref<boolean | null>(null)
 const readUpstreamRequestIdHeader = (extra: unknown): string => {
   const value = (extra as Record<string, unknown> | undefined)?.upstream_request_id_header
   return typeof value === 'string' ? value : ''
@@ -4975,6 +4987,9 @@ const syncFormFromAccount = (newAccount: Account | null) => {
 	mixedScheduling.value = extra?.mixed_scheduling === true
 	allowOverages.value = extra?.allow_overages === true
 	upstreamRequestIdHeader.value = readUpstreamRequestIdHeader(extra)
+	reputationTierId.value = typeof extra?.reputation_tier_id === 'string' ? extra.reputation_tier_id.trim() : ''
+	reputationScoreEnabled.value = typeof extra?.reputation_score_enabled === 'boolean' ? extra.reputation_score_enabled : null
+	void loadReputationSettings()
 	openAIImagesUrlToB64JsonEnabled.value = extra?.images_url_to_b64_json === true
 	openAIImageSizeTiers.value = readOpenAIImageSizeTiers(extra)
 	autoPause5hThreshold.value = typeof extra?.auto_pause_5h_threshold === 'number' ? extra.auto_pause_5h_threshold * 100 : null
@@ -6911,6 +6926,29 @@ const handleSubmit = async () => {
         delete newExtra.upstream_request_id_header
       }
       updatePayload.extra = newExtra
+    }
+
+    if (reputationEnabled.value) {
+      const prevExtra = (props.account.extra as Record<string, unknown>) || {}
+      const prevTier = typeof prevExtra.reputation_tier_id === 'string' ? prevExtra.reputation_tier_id.trim() : ''
+      const prevScore = typeof prevExtra.reputation_score_enabled === 'boolean' ? prevExtra.reputation_score_enabled : null
+      const nextTier = reputationTierId.value.trim()
+      const nextScore = reputationScoreEnabled.value
+      if (nextTier !== prevTier || nextScore !== prevScore || updatePayload.extra) {
+        const currentExtra = (updatePayload.extra as Record<string, unknown>) || { ...prevExtra }
+        const newExtra: Record<string, unknown> = { ...currentExtra }
+        if (nextTier) {
+          newExtra.reputation_tier_id = nextTier
+        } else {
+          delete newExtra.reputation_tier_id
+        }
+        if (nextScore !== null) {
+          newExtra.reputation_score_enabled = nextScore
+        } else {
+          newExtra.reputation_score_enabled = null
+        }
+        updatePayload.extra = newExtra
+      }
     }
 
     if (

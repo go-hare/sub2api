@@ -35,6 +35,13 @@ type UserHandler struct {
 	totpService           *service.TotpService                // 角色提升为管理员的 step-up 门控
 	userService           *service.UserService
 	settingService        *service.SettingService // step-up 功能开关
+	reputationService     *service.ReputationService
+}
+
+func (h *UserHandler) SetReputationService(svc *service.ReputationService) {
+	if h != nil {
+		h.reputationService = svc
+	}
 }
 
 // NewUserHandler creates a new admin user handler
@@ -185,6 +192,29 @@ func (h *UserHandler) List(c *gin.Context) {
 		loadInfo, _ = h.concurrencyService.GetUsersLoadBatch(c.Request.Context(), usersConcurrency)
 	}
 
+	var (
+		reputationEnabled bool
+		reputationScores  map[int64]int
+		reputationTiers   []service.ReputationTier
+	)
+	if len(users) > 0 && h.reputationService != nil {
+		settings := h.reputationService.GetSettings(c.Request.Context())
+		if settings.Enabled {
+			userIDs := make([]int64, len(users))
+			for i := range users {
+				userIDs[i] = users[i].ID
+			}
+			scores, err := h.reputationService.GetUserScores(c.Request.Context(), userIDs)
+			if err != nil {
+				slog.Warn("admin.users.reputation_scores_load_failed", "error", err)
+			} else {
+				reputationEnabled = true
+				reputationTiers = settings.Tiers
+				reputationScores = scores
+			}
+		}
+	}
+
 	// Build response with concurrency info
 	out := make([]UserWithConcurrency, len(users))
 	for i := range users {
@@ -193,6 +223,13 @@ func (h *UserHandler) List(c *gin.Context) {
 		}
 		if info := loadInfo[users[i].ID]; info != nil {
 			out[i].CurrentConcurrency = info.CurrentConcurrency
+		}
+		if reputationEnabled {
+			score := service.ClampReputationScore(reputationScores[users[i].ID])
+			out[i].ReputationScore = &score
+			if tier := service.FloorReputationTier(reputationTiers, score); tier != nil {
+				out[i].ReputationTier = &dto.ReputationTier{ID: tier.ID, Name: tier.Name, Score: tier.Score}
+			}
 		}
 	}
 
@@ -242,7 +279,20 @@ func (h *UserHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	response.Success(c, adminUserResponse(c, user))
+	res := adminUserResponse(c, user)
+	if adminUser, ok := res.(*dto.AdminUser); ok && adminUser != nil && h.reputationService != nil && user != nil {
+		settings := h.reputationService.GetSettings(c.Request.Context())
+		if settings.Enabled {
+			if score, err := h.reputationService.GetUserScore(c.Request.Context(), user.ID); err == nil {
+				clamped := service.ClampReputationScore(score)
+				adminUser.ReputationScore = &clamped
+				if tier := service.FloorReputationTier(settings.Tiers, clamped); tier != nil {
+					adminUser.ReputationTier = &dto.ReputationTier{ID: tier.ID, Name: tier.Name, Score: tier.Score}
+				}
+			}
+		}
+	}
+	response.Success(c, res)
 }
 
 // BindAuthIdentity manually binds a canonical auth identity to a user.
